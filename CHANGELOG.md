@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.51.1](https://github.com/shuntaka9576/agentoast/compare/v0.51.0...v0.51.1) - 2026-12-11
+
+- chore: remove Apple code signing and in-app auto-updater by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/396
+- chore: update dependencies from Renovate PRs by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/397
+- ci: install bun in tagpr job for postVersionCommand by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/398
+
 ## [v0.51.0](https://github.com/shuntaka9576/agentoast/compare/v0.50.2...v0.51.0) - 2026-07-23
 
 - feat: add optional multi-monitor toast display by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/376
