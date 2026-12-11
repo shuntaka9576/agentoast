@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.51.2](https://github.com/shuntaka9576/agentoast/compare/v0.51.1...v0.51.2) - 2026-12-11
+
+- ci: adopt GitHub Actions workflow dependency lockfile by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/399
+- feat: add Antigravity CLI and Pi coding agent support by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/401
+
 ## [v0.51.1](https://github.com/shuntaka9576/agentoast/compare/v0.51.0...v0.51.1) - 2026-12-11
 
 - chore: remove Apple code signing and in-app auto-updater by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/396
