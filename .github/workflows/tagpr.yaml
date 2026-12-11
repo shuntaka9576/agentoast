@@ -63,7 +63,7 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: homebrew-tap
           permission-contents: write
-      - uses: ./.github/actions/release-app
+      - uses: $/.github/actions/release-app
         with:
           tag: ${{ needs.tagpr.outputs.tag }}
           homebrew_tap_token: ${{ steps.app-token.outputs.token }}
