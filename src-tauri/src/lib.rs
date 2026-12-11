@@ -648,12 +648,6 @@ fn save_show_non_agent_panes(
     Ok(())
 }
 
-#[tauri::command]
-fn get_update_enabled(state: tauri::State<'_, Mutex<AppState>>) -> Result<bool, String> {
-    let state = state.lock().map_err(|e| e.to_string())?;
-    Ok(state.config.update.enabled)
-}
-
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsPayload {
@@ -1210,7 +1204,6 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_nspanel::init())
-        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .invoke_handler(tauri::generate_handler![
             init_panel,
@@ -1226,7 +1219,6 @@ pub fn run() {
             delete_notifications_by_pane,
             delete_notifications_by_panes,
             delete_all_notifications,
-            get_update_enabled,
             get_filter_notified_only,
             save_filter_notified_only,
             get_show_non_agent_panes,
@@ -1319,10 +1311,6 @@ pub fn run() {
             if let Err(e) = apply_toggle_panel_shortcut(app.handle(), &shortcut_str) {
                 log::warn!("Initial shortcut setup failed: {}", e);
             }
-
-            // Register updater plugin
-            app.handle()
-                .plugin(tauri_plugin_updater::Builder::new().build())?;
 
             // Hide the settings window on OS close requests (red X) so that
             // subsequent "Settings…" clicks can reuse the same WebviewWindow

@@ -62,8 +62,6 @@ pub struct AppConfig {
     #[serde(default)]
     pub keybinding: KeybindingConfig,
     #[serde(default)]
-    pub update: UpdateConfig,
-    #[serde(default)]
     pub system: SystemConfig,
     #[serde(default)]
     pub apps: AppsConfig,
@@ -317,18 +315,6 @@ fn default_true() -> bool {
     true
 }
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct UpdateConfig {
-    #[serde(default = "default_true")]
-    pub enabled: bool,
-}
-
-impl Default for UpdateConfig {
-    fn default() -> Self {
-        Self { enabled: true }
-    }
-}
-
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct SystemConfig {
     pub tmux: Option<String>,
@@ -437,16 +423,6 @@ pub fn save_keybinding_toggle_panel(value: &str) -> io::Result<()> {
     let content = std::fs::read_to_string(&path).unwrap_or_default();
     let mut doc: DocumentMut = content.parse().unwrap_or_default();
     doc["keybinding"]["toggle_panel"] = toml_edit::value(value);
-    std::fs::write(&path, doc.to_string())
-}
-
-/// Update [update] enabled in config.toml, preserving existing comments and formatting.
-#[allow(dead_code)] // Settings UI hides this toggle; kept for programmatic callers.
-pub fn save_update_enabled(value: bool) -> io::Result<()> {
-    let path = config_path();
-    let content = std::fs::read_to_string(&path).unwrap_or_default();
-    let mut doc: DocumentMut = content.parse().unwrap_or_default();
-    doc["update"]["enabled"] = toml_edit::value(value);
     std::fs::write(&path, doc.to_string())
 }
 

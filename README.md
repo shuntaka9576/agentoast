@@ -36,11 +36,21 @@ agentoast auto-detects the tmux binary path by searching well-known locations (H
 
 ```bash
 brew install --cask shuntaka9576/tap/agentoast
+xattr -cr /Applications/Agentoast.app
 ```
 
 This installs the menu bar app and the `agentoast` CLI in one step.
 
-Or download the DMG from [Releases](https://github.com/shuntaka9576/agentoast/releases).
+> **Note:** The app is ad-hoc signed rather than notarized with an Apple Developer ID, so macOS Gatekeeper blocks it on first launch. Run the `xattr -cr` command above to remove the quarantine attribute after installing or upgrading.
+
+Or download the DMG from [Releases](https://github.com/shuntaka9576/agentoast/releases) and run `xattr -cr /Applications/Agentoast.app`.
+
+To upgrade:
+
+```bash
+brew upgrade --cask shuntaka9576/tap/agentoast
+xattr -cr /Applications/Agentoast.app
+```
 
 To uninstall:
 
@@ -72,7 +82,7 @@ agentoast config
 
 Editor resolution priority is `config.toml` `editor` field → `$EDITOR` → `vim`
 
-For the most common options (toast duration, global shortcut, auto-update, editor), you can also right-click the menu bar icon and choose **Settings…** to open a GUI editor. Changes are written back to `config.toml`; most take effect after a restart, and a banner with a **Quit & Relaunch** button is shown when needed.
+For the most common options (toast duration, global shortcut, editor), you can also right-click the menu bar icon and choose **Settings…** to open a GUI editor. Changes are written back to `config.toml`; most take effect after a restart, and a banner with a **Quit & Relaunch** button is shown when needed.
 
 ```toml
 # agentoast configuration
