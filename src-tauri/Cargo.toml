@@ -21,8 +21,6 @@ agentoast-cli = { path = "../crates/agentoast-cli" }
 tauri = { version = "2.11.5", features = ["macos-private-api", "tray-icon", "image-png"] }
 tauri-plugin-opener = "2.5.5"
 tauri-plugin-global-shortcut = "2.3.2"
-tauri-plugin-updater = "2.11.0"
-tauri-plugin-process = "2.3.1"
 tauri-plugin-clipboard-manager = "2.3.3"
 tauri-nspanel = { git = "https://github.com/ahkohd/tauri-nspanel", branch = "v2.1" }
 log = "0.4.34"

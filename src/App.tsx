@@ -6,7 +6,6 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useMute } from "@/hooks/use-mute";
 import { useSessions } from "@/hooks/use-sessions";
-import { useAppUpdate } from "@/hooks/use-app-update";
 import { useAppsAllowedApps } from "@/hooks/use-apps-allowed-apps";
 import { PanelHeader } from "@/components/panel-header";
 import { AppsView } from "@/components/apps-view";
@@ -34,7 +33,6 @@ export function App() {
   const { groups: sessionGroups, fetchVersion, statusReady } = useSessions();
 
   const [appVersion, setAppVersion] = useState("");
-  const { updateStatus, triggerInstall, checkForUpdates } = useAppUpdate();
   const { allowedApps, iconMap: appIconMap } = useAppsAllowedApps();
   const [activeView, setActiveView] = useState<PanelView>("main");
   const [appsSelectedIndex, setAppsSelectedIndex] = useState(0);
@@ -1125,9 +1123,6 @@ export function App() {
           onDeleteAll={() => void deleteAll()}
           onToggleGlobalMute={() => void toggleGlobalMute()}
           appVersion={appVersion}
-          updateStatus={updateStatus}
-          onUpdateInstall={triggerInstall}
-          onUpdateCheck={checkForUpdates}
           onToggleAppsView={() => {
             setAppsSelectedIndex(0);
             setActiveView((v) => (v === "apps" ? "main" : "apps"));

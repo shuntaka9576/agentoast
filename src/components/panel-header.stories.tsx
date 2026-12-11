@@ -14,9 +14,6 @@ const meta: Meta<typeof PanelHeader> = {
     onDeleteAll: () => {},
     onToggleGlobalMute: () => {},
     appVersion: "0.40.0",
-    updateStatus: { status: "idle" },
-    onUpdateInstall: () => {},
-    onUpdateCheck: () => {},
     onToggleAppsView: () => {},
   },
 };
@@ -44,28 +41,4 @@ export const AllTogglesOn: Story = {
     filterNotifiedOnly: true,
     showNonAgentPanes: true,
   },
-};
-
-export const UpdateChecking: Story = {
-  args: { updateStatus: { status: "checking" } },
-};
-
-export const UpdateUpToDate: Story = {
-  args: { updateStatus: { status: "up-to-date" } },
-};
-
-export const UpdateDownloading: Story = {
-  args: { updateStatus: { status: "downloading", progress: 42 } },
-};
-
-export const UpdateInstalling: Story = {
-  args: { updateStatus: { status: "installing" } },
-};
-
-export const UpdateReady: Story = {
-  args: { updateStatus: { status: "ready" } },
-};
-
-export const UpdateError: Story = {
-  args: { updateStatus: { status: "error", message: "Update check failed" } },
 };
