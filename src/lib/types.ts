@@ -1,4 +1,11 @@
-export type Icon = "agentoast" | "claude-code" | "codex" | "copilot-cli" | "opencode";
+export type Icon =
+  | "agentoast"
+  | "antigravity"
+  | "claude-code"
+  | "codex"
+  | "copilot-cli"
+  | "opencode"
+  | "pi";
 export type AgentStatus = "running" | "idle" | "waiting";
 
 export interface Notification {

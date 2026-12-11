@@ -51,6 +51,22 @@ function OpenCodeIcon({ size = 16, className }: { size?: number; className?: str
   );
 }
 
+function AntigravityIcon({ size = 16, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" className={className}>
+      <path d="M8 1.5C6 1.5 2.2 10 1.3 13c-.3 1 .5 1.6 1.5 1.2 1.8-.8 3-5 5.2-5s3.4 4.2 5.2 5c1 .4 1.8-.2 1.5-1.2C13.8 10 10 1.5 8 1.5Z" />
+    </svg>
+  );
+}
+
+function PiIcon({ size = 16, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" className={className}>
+      <path d="M1.5 4.2C1.5 3.3 2.2 2.6 3.1 2.6H14.5V4.8H11.5V11.2C11.5 11.9 11.8 12.2 12.4 12.2C12.9 12.2 13.3 12 13.6 11.8L14.2 13.5C13.6 13.9 12.8 14.2 11.9 14.2C10.1 14.2 9.2 13.2 9.2 11.4V4.8H6.5V10.6C6.5 12.5 5.9 13.7 4.7 14.4L3 13.1C3.9 12.5 4.3 11.7 4.3 10.4V4.8H3.4C2.8 4.8 2.4 5.1 2.2 5.6L1.5 4.2Z" />
+    </svg>
+  );
+}
+
 export function TmuxIcon({ size = 16, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" className={className}>
@@ -72,6 +88,8 @@ export function AppsTabIcon({ size = 16, className }: { size?: number; className
 
 export function IconPreset({ icon, size = 16, className }: IconPresetProps) {
   switch (icon) {
+    case "antigravity":
+      return <AntigravityIcon size={size} className={className} />;
     case "claude-code":
       return <ClaudeCodeIcon size={size} className={className} />;
     case "codex":
@@ -80,6 +98,8 @@ export function IconPreset({ icon, size = 16, className }: IconPresetProps) {
       return <CopilotCliIcon size={size} className={className} />;
     case "opencode":
       return <OpenCodeIcon size={size} className={className} />;
+    case "pi":
+      return <PiIcon size={size} className={className} />;
     case "agentoast":
     default:
       return <AgentoastIcon size={size} className={className} />;
