@@ -14,14 +14,24 @@ const meta: Meta<typeof IconPreset> = {
 export default meta;
 type Story = StoryObj<typeof IconPreset>;
 
-const PRESETS: Icon[] = ["agentoast", "claude-code", "codex", "copilot-cli", "opencode"];
+const PRESETS: Icon[] = [
+  "agentoast",
+  "antigravity",
+  "claude-code",
+  "codex",
+  "copilot-cli",
+  "opencode",
+  "pi",
+];
 const SIZES = [12, 14, 16, 20, 24];
 
 export const Agentoast: Story = { args: { icon: "agentoast" } };
+export const Antigravity: Story = { args: { icon: "antigravity" } };
 export const ClaudeCode: Story = { args: { icon: "claude-code" } };
 export const Codex: Story = { args: { icon: "codex" } };
 export const CopilotCli: Story = { args: { icon: "copilot-cli" } };
 export const Opencode: Story = { args: { icon: "opencode" } };
+export const Pi: Story = { args: { icon: "pi" } };
 
 export const AllPresets: Story = {
   render: () => (

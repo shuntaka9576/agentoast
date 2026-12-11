@@ -6,20 +6,24 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum IconType {
     Agentoast,
+    Antigravity,
     ClaudeCode,
     Codex,
     CopilotCli,
     OpenCode,
+    Pi,
 }
 
 impl IconType {
     pub fn as_str(&self) -> &'static str {
         match self {
             IconType::Agentoast => "agentoast",
+            IconType::Antigravity => "antigravity",
             IconType::ClaudeCode => "claude-code",
             IconType::Codex => "codex",
             IconType::CopilotCli => "copilot-cli",
             IconType::OpenCode => "opencode",
+            IconType::Pi => "pi",
         }
     }
 }
@@ -30,10 +34,12 @@ impl FromStr for IconType {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             "agentoast" => Ok(IconType::Agentoast),
+            "antigravity" => Ok(IconType::Antigravity),
             "claude-code" => Ok(IconType::ClaudeCode),
             "codex" => Ok(IconType::Codex),
             "copilot-cli" => Ok(IconType::CopilotCli),
             "opencode" => Ok(IconType::OpenCode),
+            "pi" => Ok(IconType::Pi),
             _ => Err(format!("Invalid icon: {}", s)),
         }
     }

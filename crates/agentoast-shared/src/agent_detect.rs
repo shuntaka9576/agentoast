@@ -12,17 +12,24 @@ use std::process::Command;
 /// `(process basename, agent_type)` pairs. A pane is considered to be running an
 /// agent when any descendant process matches one of these names.
 pub const AGENT_PROCESSES: &[(&str, &str)] = &[
+    ("antigravity", "antigravity"),
+    ("agy", "antigravity"),
     ("claude", "claude-code"),
     ("codex", "codex"),
     ("copilot", "copilot-cli"),
     ("opencode", "opencode"),
     (".opencode", "opencode"), // mise/npm install: actual Go binary is named .opencode
+    ("pi", "pi"),
 ];
 
 /// Process tree: maps parent PID to child PIDs, plus each PID's command string.
 pub struct ProcessTree {
     children: HashMap<u32, Vec<u32>>,
     commands: HashMap<u32, String>,
+    /// Secondary command names (e.g. `argv[0]` / process title) for script
+    /// runtimes like `node` whose resolved `exe()` path is `/.../node` while
+    /// the agent sets `process.title = "pi"`.
+    alt_commands: HashMap<u32, String>,
 }
 
 impl ProcessTree {
@@ -30,7 +37,25 @@ impl ProcessTree {
     /// (e.g. the GUI's sysinfo-based one) that gather pid/ppid/command
     /// without spawning `ps`.
     pub fn from_maps(children: HashMap<u32, Vec<u32>>, commands: HashMap<u32, String>) -> Self {
-        ProcessTree { children, commands }
+        ProcessTree {
+            children,
+            commands,
+            alt_commands: HashMap::new(),
+        }
+    }
+
+    /// Assemble a tree with secondary command names (`argv[0]` / process title)
+    /// checked alongside the primary executable path.
+    pub fn from_maps_with_alt(
+        children: HashMap<u32, Vec<u32>>,
+        commands: HashMap<u32, String>,
+        alt_commands: HashMap<u32, String>,
+    ) -> Self {
+        ProcessTree {
+            children,
+            commands,
+            alt_commands,
+        }
     }
 
     /// Number of processes with a recorded command (for diagnostics/logging).
@@ -61,7 +86,7 @@ pub fn build_process_tree() -> ProcessTree {
         Ok(o) => o,
         Err(e) => {
             log::error!("agent_detect: /bin/ps exec failed: {}", e);
-            return ProcessTree { children, commands };
+            return ProcessTree::from_maps(children, commands);
         }
     };
 
@@ -85,7 +110,22 @@ pub fn build_process_tree() -> ProcessTree {
         commands.insert(pid, comm);
     }
 
-    ProcessTree { children, commands }
+    ProcessTree::from_maps(children, commands)
+}
+
+fn match_command_to_agent(comm: &str) -> Option<&'static str> {
+    let trimmed = comm.trim();
+    let basename = trimmed.rsplit('/').next().unwrap_or(trimmed);
+    for &(process_name, agent_type) in AGENT_PROCESSES {
+        if basename == process_name {
+            return Some(agent_type);
+        }
+    }
+    // Agent Teams spawns the versioned binary directly (e.g. /…/claude/versions/2.1.59)
+    if trimmed.contains("/claude/versions/") {
+        return Some("claude-code");
+    }
+    None
 }
 
 /// Walk the descendants of `pane_pid` and return the first matching agent type.
@@ -100,15 +140,13 @@ pub fn detect_agent(tree: &ProcessTree, pane_pid: u32) -> Option<String> {
         if let Some(child_pids) = tree.children.get(&current) {
             for &child in child_pids {
                 if let Some(comm) = tree.commands.get(&child) {
-                    let basename = comm.rsplit('/').next().unwrap_or(comm);
-                    for (process_name, agent_type) in AGENT_PROCESSES {
-                        if basename == *process_name {
-                            return Some(agent_type.to_string());
-                        }
+                    if let Some(agent_type) = match_command_to_agent(comm) {
+                        return Some(agent_type.to_string());
                     }
-                    // Agent Teams spawns the versioned binary directly (e.g. /…/claude/versions/2.1.59)
-                    if comm.contains("/claude/versions/") {
-                        return Some("claude-code".to_string());
+                }
+                if let Some(alt) = tree.alt_commands.get(&child) {
+                    if let Some(agent_type) = match_command_to_agent(alt) {
+                        return Some(agent_type.to_string());
                     }
                 }
                 stack.push(child);
@@ -131,7 +169,7 @@ mod tests {
             .iter()
             .map(|&(pid, c)| (pid, c.to_string()))
             .collect();
-        ProcessTree { children, commands }
+        ProcessTree::from_maps(children, commands)
     }
 
     #[test]
@@ -166,6 +204,42 @@ mod tests {
     }
 
     #[test]
+    fn detects_antigravity_binary() {
+        let t = tree(
+            &[(100, 200)],
+            &[(
+                200,
+                "/opt/homebrew/Caskroom/antigravity-cli/1.5.18,6386224290725888/antigravity",
+            )],
+        );
+        assert_eq!(detect_agent(&t, 100).as_deref(), Some("antigravity"));
+    }
+
+    #[test]
+    fn detects_agy_symlink_name() {
+        let t = tree(&[(100, 200)], &[(200, "/opt/homebrew/bin/agy")]);
+        assert_eq!(detect_agent(&t, 100).as_deref(), Some("antigravity"));
+    }
+
+    #[test]
+    fn detects_pi_via_alt_command_for_node_runtime() {
+        // npm-installed pi runs under `node` (exe() = /.../node) and sets
+        // process.title = "pi" (surfaced as argv[0], sometimes with trailing space).
+        let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
+        children.insert(100, vec![200]);
+        let commands = HashMap::from([(200, "/Users/me/.local/share/mise/node/bin/node".into())]);
+        let alt_commands = HashMap::from([(200, "pi ".into())]);
+        let t = ProcessTree::from_maps_with_alt(children, commands, alt_commands);
+        assert_eq!(detect_agent(&t, 100).as_deref(), Some("pi"));
+    }
+
+    #[test]
+    fn detects_pi_standalone_binary() {
+        let t = tree(&[(100, 200)], &[(200, "/usr/local/bin/pi")]);
+        assert_eq!(detect_agent(&t, 100).as_deref(), Some("pi"));
+    }
+
+    #[test]
     fn plain_shell_has_no_agent() {
         // pane(100) -> zsh(200), nothing else
         let t = tree(&[(100, 200)], &[(200, "zsh")]);
@@ -174,8 +248,11 @@ mod tests {
 
     #[test]
     fn substring_match_does_not_false_positive() {
-        // A process whose name merely contains "claude" must not match.
-        let t = tree(&[(100, 200)], &[(200, "claude-helper")]);
+        // A process whose name merely contains "claude" or "pi" must not match.
+        let t = tree(
+            &[(100, 200), (100, 201), (100, 202)],
+            &[(200, "claude-helper"), (201, "pip"), (202, "ping")],
+        );
         assert_eq!(detect_agent(&t, 100), None);
     }
 }

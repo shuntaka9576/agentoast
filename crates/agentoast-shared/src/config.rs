@@ -209,6 +209,8 @@ fn default_toggle_panel() -> String {
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct AgentsConfig {
     #[serde(default)]
+    pub antigravity: AntigravityHookConfig,
+    #[serde(default)]
     pub claude_code: ClaudeCodeHookConfig,
     #[serde(default)]
     pub codex: CodexHookConfig,
@@ -216,6 +218,60 @@ pub struct AgentsConfig {
     pub copilot_cli: CopilotCliHookConfig,
     #[serde(default)]
     pub opencode: OpenCodeHookConfig,
+    #[serde(default)]
+    pub pi: PiHookConfig,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct AntigravityHookConfig {
+    #[serde(default = "default_antigravity_events")]
+    pub events: Vec<String>,
+    #[serde(default)]
+    pub focus_events: Vec<String>,
+    #[serde(default = "default_true")]
+    pub include_body: bool,
+}
+
+impl Default for AntigravityHookConfig {
+    fn default() -> Self {
+        Self {
+            events: default_antigravity_events(),
+            focus_events: Vec::new(),
+            include_body: true,
+        }
+    }
+}
+
+fn default_antigravity_events() -> Vec<String> {
+    vec!["Stop".to_string()]
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PiHookConfig {
+    #[serde(default = "default_pi_events")]
+    pub events: Vec<String>,
+    #[serde(default)]
+    pub focus_events: Vec<String>,
+    #[serde(default = "default_true")]
+    pub include_body: bool,
+}
+
+impl Default for PiHookConfig {
+    fn default() -> Self {
+        Self {
+            events: default_pi_events(),
+            focus_events: Vec::new(),
+            include_body: true,
+        }
+    }
+}
+
+fn default_pi_events() -> Vec<String> {
+    vec![
+        "agent_settled".to_string(),
+        "agent_error".to_string(),
+        "ui_prompt_start".to_string(),
+    ]
 }
 
 #[derive(Debug, Clone, Deserialize)]

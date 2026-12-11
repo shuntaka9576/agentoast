@@ -7,10 +7,12 @@ use agentoast_shared::{db, models::AgentStatus};
 
 use crate::terminal::find_tmux;
 
+mod antigravity;
 mod claude;
 mod codex;
 mod copilot;
 mod opencode;
+mod pi;
 
 pub(super) struct AgentDetectionResult {
     pub status: AgentStatus,
@@ -196,10 +198,12 @@ pub(super) fn detect_agent_status_with_content(
     last_changed_at: Option<Instant>,
 ) -> AgentDetectionResult {
     match agent_type {
+        "antigravity" => antigravity::detect_antigravity_status(db_conn, pane_id, content),
         "claude-code" => claude::detect_claude_status(db_conn, pane_id, content, last_changed_at),
         "codex" => codex::detect_codex_status(db_conn, pane_id, content),
         "copilot-cli" => copilot::detect_copilot_status(db_conn, pane_id, content),
         "opencode" => opencode::detect_opencode_status(db_conn, pane_id, content),
+        "pi" => pi::detect_pi_status(db_conn, pane_id, content),
         _ => {
             log::debug!(
                 "detect_agent_status({}): unknown agent_type='{}', defaulting to Running",

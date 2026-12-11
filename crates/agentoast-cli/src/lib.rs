@@ -46,7 +46,7 @@ enum Commands {
         #[arg(short = 'c', long, default_value = "gray")]
         badge_color: String,
 
-        /// Icon preset: claude-code, codex, or agentoast
+        /// Icon preset: agentoast, antigravity, claude-code, codex, copilot-cli, opencode, or pi
         #[arg(short = 'i', long, default_value = "agentoast")]
         icon: String,
 
@@ -129,6 +129,8 @@ enum Commands {
 
 #[derive(Subcommand)]
 enum HookAgent {
+    /// Handle Antigravity CLI hook events (reads JSON from stdin)
+    Antigravity,
     /// Handle Claude Code hook events (reads JSON from stdin)
     Claude,
     /// Handle Codex hook events (reads JSON from last CLI argument)
@@ -145,6 +147,11 @@ enum HookAgent {
     /// Handle OpenCode hook events (reads JSON from CLI argument)
     Opencode {
         /// JSON payload containing event type, properties, and directory
+        json: String,
+    },
+    /// Handle Pi coding agent hook events (reads JSON from CLI argument)
+    Pi {
+        /// JSON payload containing event type, cwd, and optional body
         json: String,
     },
 }
@@ -230,7 +237,7 @@ fn run(cli: Cli) {
         } => {
             let icon_type: IconType = icon.parse().unwrap_or_else(|e: String| {
                 eprintln!(
-                    "{} Use 'agentoast', 'claude-code', 'codex', 'copilot-cli', or 'opencode'.",
+                    "{} Use 'agentoast', 'antigravity', 'claude-code', 'codex', 'copilot-cli', 'opencode', or 'pi'.",
                     e
                 );
                 std::process::exit(1);
@@ -299,10 +306,12 @@ fn run(cli: Cli) {
             }
         }
         Commands::Hook { agent } => match agent {
+            HookAgent::Antigravity => hooks::antigravity::handle(),
             HookAgent::Claude => hooks::claude::handle(),
             HookAgent::Codex { json } => hooks::codex::handle(&json),
             HookAgent::Copilot { event } => hooks::copilot::handle(&event),
             HookAgent::Opencode { json } => hooks::opencode::handle(&json),
+            HookAgent::Pi { json } => hooks::pi::handle(&json),
         },
         // Called by tmux hooks (`after-select-pane` et al.) to clear
         // notifications when the user navigates to a pane directly. tmux can

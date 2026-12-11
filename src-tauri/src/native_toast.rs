@@ -514,10 +514,12 @@ fn build_toast_view(
     let icon_y = effect_h - TOP_MARGIN - icon_size;
 
     let png_bytes: &[u8] = match notification.icon.as_str() {
+        "antigravity" => include_bytes!("../icons/toast/antigravity.png"),
         "claude-code" => include_bytes!("../icons/toast/claude-code.png"),
         "codex" => include_bytes!("../icons/toast/codex.png"),
         "copilot-cli" => include_bytes!("../icons/toast/copilot-cli.png"),
         "opencode" => include_bytes!("../icons/toast/opencode.png"),
+        "pi" => include_bytes!("../icons/toast/pi.png"),
         _ => include_bytes!("../icons/toast/agentoast.png"),
     };
     let ns_data = NSData::with_bytes(png_bytes);

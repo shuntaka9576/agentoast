@@ -8,7 +8,7 @@
 
 ![main](docs/assets/main.gif)
 
-A macOS menu bar app for tmux users. Get a toast notification whenever an AI coding agent (Claude Code, Codex, Copilot CLI, opencode) finishes or needs your input — click it to jump right back to the tmux pane it came from.
+A macOS menu bar app for tmux users. Get a toast notification whenever an AI coding agent (Antigravity CLI, Claude Code, Codex, Copilot CLI, opencode, Pi) finishes or needs your input — click it to jump right back to the tmux pane it came from.
 
 You kick off a long-running agent task, switch over to a browser or another window, and completely miss the moment it wraps up or asks for permission. agentoast makes sure you never miss it.
 
@@ -64,10 +64,12 @@ brew uninstall --cask shuntaka9576/tap/agentoast
 
 | Agent                                                    | Hook Config                            | Events                              | Status Detection                       |
 | -------------------------------------------------------- | -------------------------------------- | ----------------------------------- | -------------------------------------- |
+| [Antigravity CLI](https://antigravity.google/)           | `~/.gemini/config/hooks.json`          | Stop, Error                         | Running / Idle / Waiting               |
 | [Claude Code](https://github.com/anthropics/claude-code) | `~/.claude/settings.json`              | Stop, Permission, Auth, Elicitation | Running / Idle / Waiting / Agent Teams |
 | [Codex](https://github.com/openai/codex)                 | `~/.codex/config.toml`                 | Turn Complete                       | Running / Idle / Waiting               |
 | [Copilot CLI](https://github.com/github/copilot-cli)     | `.github/hooks/*.json`                 | Agent Stop, Error                   | Running / Idle / Waiting               |
 | [opencode](https://github.com/anomalyco/opencode)        | Plugin (`~/.config/opencode/plugins/`) | Session Idle, Error, Permission     | Running / Idle / Waiting               |
+| [Pi](https://pi.dev/)                                    | Extension (`~/.pi/agent/extensions/`)  | Settled, Error, UI Prompt           | Running / Idle / Waiting               |
 | 🚧 [Kiro CLI](https://github.com/aws/kiro-cli)           | —                                      | —                                   | —                                      |
 
 All agents utilize the built-in CLI (`agentoast hook <agent>`). See the [Integration](#integration) section for setup details. If you'd like to see support for other agents, please feel free to [open an issue](https://github.com/shuntaka9576/agentoast/issues).
@@ -109,6 +111,18 @@ For the most common options (toast duration, global shortcut, editor), you can a
 
 # Show tmux panes without an AI coding agent (default: false)
 # show_non_agent_panes = false
+
+# Antigravity CLI agent settings
+[notification.agents.antigravity]
+# Events that trigger notifications
+# Available: Stop
+# events = ["Stop"]
+
+# Events that auto-focus the terminal (default: none)
+# focus_events = []
+
+# Include error message as notification body (default: true, truncated to 200 chars)
+# include_body = true
 
 # Claude Code agent settings
 [notification.agents.claude_code]
@@ -155,6 +169,18 @@ For the most common options (toast duration, global shortcut, editor), you can a
 # focus_events = []
 
 # Include error message as notification body (default: true, truncated to 200 chars)
+# include_body = true
+
+# Pi coding agent settings
+[notification.agents.pi]
+# Events that trigger notifications
+# Available: agent_settled, agent_error, ui_prompt_start
+# events = ["agent_settled", "agent_error", "ui_prompt_start"]
+
+# Events that auto-focus the terminal (default: none)
+# focus_events = []
+
+# Include error/prompt title as notification body (default: true, truncated to 200 chars)
 # include_body = true
 
 # Keyboard shortcuts
@@ -209,7 +235,34 @@ The global shortcut to toggle the panel is `Cmd+Ctrl+N` (configurable in `config
 
 #### Integration
 
-Ready-to-use integration scripts are provided for each agent. All agents use built-in CLI subcommands (`agentoast hook claude` / `agentoast hook codex` / `agentoast hook opencode`). opencode uses its [plugin system](https://opencode.ai/docs/plugins) to receive events, then delegates to the CLI subcommand. See [`examples/notify/`](examples/notify/) for source code.
+Ready-to-use integration scripts are provided for each agent. All agents use built-in CLI subcommands (`agentoast hook antigravity` / `agentoast hook claude` / `agentoast hook codex` / `agentoast hook copilot` / `agentoast hook opencode` / `agentoast hook pi`). opencode and Pi use their plugin/extension systems to receive events, then delegate to the CLI subcommand. See [`examples/notify/`](examples/notify/) for source code.
+
+##### Antigravity CLI
+
+`~/.gemini/config/hooks.json` (global) or `.agents/hooks.json` (per-repo):
+
+```json
+{
+  "agentoast": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "agentoast hook antigravity",
+        "timeout": 10
+      }
+    ]
+  }
+}
+```
+
+The CLI reads the hook payload from stdin, ignores `USER_CANCELED` terminations, writes to the notification database, and prints `{}` on stdout to allow the loop to stop cleanly.
+
+Supported events
+
+| Event            | Notification |
+| ---------------- | ------------ |
+| `Stop` (normal)  | Stop (green) |
+| `Stop` (`ERROR`) | Error (red)  |
 
 ##### Claude Code
 
@@ -315,6 +368,23 @@ Supported events
 | `subagentStop`  | Stop (green) |
 | `errorOccurred` | Error (red)  |
 
+##### Pi
+
+Drop the extension file into `~/.pi/agent/extensions/` and Pi loads it automatically. The extension listens for `agent_settled` and `ui_prompt_start` events and forwards them to `agentoast hook pi`. Event filtering is configured in `config.toml` `[notification.agents.pi]`.
+
+```bash
+mkdir -p ~/.pi/agent/extensions
+cp examples/notify/pi.ts ~/.pi/agent/extensions/agentoast.ts
+```
+
+Supported events
+
+| Event             | Notification        |
+| ----------------- | ------------------- |
+| `agent_settled`   | Stop (green)        |
+| `agent_error`     | Error (red)         |
+| `ui_prompt_start` | Notification (blue) |
+
 #### Send Notification
 
 ```bash
@@ -333,7 +403,7 @@ agentoast send \
 | `--badge`       | `-B`  | No       | `""`        | Badge text displayed on notification card                                                                                                                                   |
 | `--body`        | `-b`  | No       | `""`        | Notification body text                                                                                                                                                      |
 | `--badge-color` | `-c`  | No       | `gray`      | Badge color (`green`, `blue`, `red`, `gray`)                                                                                                                                |
-| `--icon`        | `-i`  | No       | `agentoast` | Icon preset (`agentoast` / `claude-code` / `codex` / `copilot-cli` / `opencode`)                                                                                            |
+| `--icon`        | `-i`  | No       | `agentoast` | Icon preset (`agentoast` / `antigravity` / `claude-code` / `codex` / `copilot-cli` / `opencode` / `pi`)                                                                     |
 | `--repo`        | `-r`  | No       | auto        | Repository name for grouping notifications. Auto-detected from git remote or directory name if omitted                                                                      |
 | `--tmux-pane`   | `-t`  | No       | `""`        | tmux pane ID. Used for focus-on-click and batch dismiss (e.g. `%0`)                                                                                                         |
 | `--bundle-id`   | —     | No       | auto        | Terminal bundle ID for focus-on-click (e.g. `com.github.wez.wezterm`). Auto-detected from `__CFBundleIdentifier` env var if not specified                                   |

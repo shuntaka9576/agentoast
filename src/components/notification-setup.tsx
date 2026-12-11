@@ -11,10 +11,12 @@ interface AgentEntry {
 }
 
 const AGENTS: AgentEntry[] = [
+  { id: "antigravity", label: "Antigravity CLI", icon: "antigravity" },
   { id: "claude-code", label: "Claude Code", icon: "claude-code" },
   { id: "codex", label: "Codex", icon: "codex" },
   { id: "copilot-cli", label: "Copilot CLI", icon: "copilot-cli" },
   { id: "opencode", label: "opencode", icon: "opencode" },
+  { id: "pi", label: "Pi", icon: "pi" },
 ];
 
 export type CliInstallState =
