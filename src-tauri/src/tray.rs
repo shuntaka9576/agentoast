@@ -60,8 +60,7 @@ pub fn create(app_handle: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(app_handle, &[&settings, &separator, &quit])?;
 
     TrayIconBuilder::with_id("tray")
-        .icon(icon)
-        .icon_as_template(true)
+        .icon_templated(icon)
         .tooltip("Agentoast")
         .menu(&menu)
         .show_menu_on_left_click(false)

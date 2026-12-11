@@ -251,11 +251,7 @@ No Deno dependency required. The CLI reads hook data from stdin and writes direc
 `~/.codex/config.toml`
 
 ```toml
-notify = [
-  "agentoast",
-  "hook",
-  "codex",
-]
+notify = ["agentoast", "hook", "codex"]
 ```
 
 No Deno dependency required. The CLI reads hook data from the last command-line argument and writes directly to the notification database. See [`examples/notify/codex.ts`](examples/notify/codex.ts) for a Deno-based alternative.

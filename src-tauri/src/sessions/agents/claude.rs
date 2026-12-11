@@ -689,10 +689,7 @@ fn is_claude_running_line(line: &str) -> bool {
     }
     // "esc to interrupt" in status line suffix
     // e.g., "4 files +20 -0 · esc to interrupt"
-    if line.contains("· esc to interrupt") {
-        return true;
-    }
-    false
+    line.contains("· esc to interrupt")
 }
 
 /// Check if the last meaningful line is a prompt, skipping TUI footer lines.
