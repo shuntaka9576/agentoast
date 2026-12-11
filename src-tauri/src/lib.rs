@@ -901,10 +901,12 @@ fn get_reserved_shortcuts() -> Vec<String> {
 #[tauri::command]
 fn open_hook_readme(app_handle: tauri::AppHandle, agent: String) -> Result<(), String> {
     let anchor = match agent.as_str() {
+        "antigravity" => "#antigravity-cli",
         "claude-code" => "#claude-code",
         "codex" => "#codex",
         "copilot-cli" => "#copilot-cli",
         "opencode" => "#opencode",
+        "pi" => "#pi",
         other => return Err(format!("unknown agent: {}", other)),
     };
     app_handle
