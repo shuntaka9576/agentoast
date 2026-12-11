@@ -20,6 +20,10 @@ jobs:
       # so persist-credentials must stay enabled here.
       - name: checkout # zizmor: ignore[artipacked]
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: setup bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
       - name: Wait for commit-PR association to be indexed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
