@@ -389,9 +389,6 @@ pub fn update_tray_icon(app_handle: &AppHandle, unread_count: i64) {
                     if let Err(e) = tray.set_icon(Some(icon)) {
                         log::warn!("Failed to set tray notification icon: {e}");
                     }
-                    if let Err(e) = tray.set_icon_as_template(false) {
-                        log::warn!("Failed to set tray icon as template (notification): {e}");
-                    }
                 }
             }
         } else if let Ok(path) = app_handle
@@ -399,11 +396,8 @@ pub fn update_tray_icon(app_handle: &AppHandle, unread_count: i64) {
             .resolve("icons/tray-icon.png", BaseDirectory::Resource)
         {
             if let Ok(icon) = Image::from_path(path) {
-                if let Err(e) = tray.set_icon(Some(icon)) {
+                if let Err(e) = tray.set_icon_templated(Some(icon)) {
                     log::warn!("Failed to set tray default icon: {e}");
-                }
-                if let Err(e) = tray.set_icon_as_template(true) {
-                    log::warn!("Failed to set tray icon as template (default): {e}");
                 }
             }
         }

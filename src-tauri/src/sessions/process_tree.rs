@@ -18,10 +18,21 @@ use agentoast_shared::agent_detect::ProcessTree;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
 /// Reused across cycles so the process map isn't reallocated every 2s.
-static SYSTEM: OnceLock<Mutex<System>> = OnceLock::new();
+static SYSTEM: OnceLock<Option<Mutex<System>>> = OnceLock::new();
 
 pub(crate) fn build_process_tree() -> ProcessTree {
-    let system = SYSTEM.get_or_init(|| Mutex::new(System::new()));
+    let Some(system) = SYSTEM.get_or_init(|| match System::new() {
+        Ok(sys) => Some(Mutex::new(sys)),
+        Err(e) => {
+            log::warn!(
+                "process_tree: sysinfo System::new() failed ({}), falling back to /bin/ps",
+                e
+            );
+            None
+        }
+    }) else {
+        return agentoast_shared::agent_detect::build_process_tree();
+    };
     let mut sys = match system.lock() {
         Ok(g) => g,
         Err(e) => e.into_inner(),
