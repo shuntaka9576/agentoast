@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Check, ExternalLink } from "lucide-react";
 import { AppsSetup } from "@/components/apps-setup";
+import { FilterStatusPicker } from "@/components/filter-status-picker";
 import { NotificationSetup } from "@/components/notification-setup";
 import type { CliInstallState } from "@/components/notification-setup";
 import { NumberStepper } from "@/components/number-stepper";
@@ -106,9 +107,14 @@ export function SettingsApp() {
 
   const dirty = useMemo(() => {
     if (!original || !draft) return false;
-    return (Object.keys(draft) as (keyof SettingsPayload)[]).some(
-      (key) => draft[key] !== original[key],
-    );
+    return (Object.keys(draft) as (keyof SettingsPayload)[]).some((key) => {
+      const a = draft[key];
+      const b = original[key];
+      if (Array.isArray(a) && Array.isArray(b)) {
+        return a.length !== b.length || a.some((v, i) => v !== b[i]);
+      }
+      return a !== b;
+    });
   }, [original, draft]);
 
   const restartWillBeRequired = useMemo(() => {
@@ -250,6 +256,16 @@ export function SettingsApp() {
               ariaLabel="Show toasts on all displays"
             />
           </SettingsRow>
+        </SettingsSection>
+
+        <SettingsSection
+          title="Panel filter"
+          description="Agent statuses included when the panel filter (F) is active. Panes with notifications are always shown."
+        >
+          <FilterStatusPicker
+            value={draft.filterStatuses}
+            onChange={(v) => updateField("filterStatuses", v)}
+          />
         </SettingsSection>
 
         <SettingsSection title="Startup" description="Control how agentoast launches on this Mac.">

@@ -106,8 +106,12 @@ For the most common options (toast duration, global shortcut, editor), you can a
 # Mute all notifications (default: false)
 # muted = false
 
-# Show only groups with notifications (default: false)
+# Show only panes matching the active filter (default: false)
 # filter_notified_only = false
+
+# Agent statuses included when filter is active (notifications are always included)
+# Valid values: "waiting", "running", "idle"
+# filter_statuses = ["waiting", "running"]
 
 # Show tmux panes without an AI coding agent (default: false)
 # show_non_agent_panes = false
@@ -224,7 +228,7 @@ Panel shortcuts (press `?` in the panel to see this list).
 | `d`                 | Delete notif                      |
 | `D`                 | Delete all notifs                 |
 | `C` / `E`           | Collapse all / Expand all         |
-| `F`                 | Filter notified                   |
+| `F`                 | Toggle filter                     |
 | `Tab` / `Shift+Tab` | Jump to next / prev notified pane |
 | `Esc`               | Close                             |
 | `?`                 | Help                              |

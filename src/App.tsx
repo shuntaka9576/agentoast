@@ -15,6 +15,7 @@ import { SearchBar } from "@/components/search-bar";
 import { Bell } from "lucide-react";
 import { fuzzyScore } from "@/lib/fuzzy";
 import type {
+  AgentStatus,
   Notification,
   PanelView,
   UnifiedGroup,
@@ -46,6 +47,7 @@ export function App() {
   const [selectedKey, setSelectedKey] = useState<SelectedKey | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [filterNotifiedOnly, setFilterNotifiedOnly] = useState(false);
+  const [filterStatuses, setFilterStatuses] = useState<AgentStatus[]>(["waiting", "running"]);
   const [showNonAgentPanes, setShowNonAgentPanes] = useState(false);
   const [manuallyToggledGroups, setManuallyToggledGroups] = useState<Set<string>>(new Set());
   const [autoExpandedPaneId, setAutoExpandedPaneId] = useState<string | null>(null);
@@ -70,14 +72,23 @@ export function App() {
   const fetchVersionRef = useRef(fetchVersion);
   fetchVersionRef.current = fetchVersion;
 
-  // Load filter setting from config on mount
+  // Load filter settings from config on mount and stay in sync with Settings edits
   useEffect(() => {
     invoke<boolean>("get_filter_notified_only")
       .then((v) => setFilterNotifiedOnly(v))
       .catch(() => {});
+    invoke<AgentStatus[]>("get_filter_statuses")
+      .then((v) => setFilterStatuses(v))
+      .catch(() => {});
     invoke<boolean>("get_show_non_agent_panes")
       .then((v) => setShowNonAgentPanes(v))
       .catch(() => {});
+    const unlisten = listen<AgentStatus[]>("settings:filter_statuses_changed", (event) => {
+      setFilterStatuses(event.payload);
+    });
+    return () => {
+      unlisten.then((f) => f()).catch(() => {});
+    };
   }, []);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const selectedKeyRef = useRef(selectedKey);
@@ -304,18 +315,21 @@ export function App() {
     return result;
   }, [notifications, effectiveSessionGroups]);
 
-  // Filter groups based on notification filter toggle
+  // Filter groups based on filter toggle and configured agent statuses
   const displayGroups = useMemo(() => {
     if (!filterNotifiedOnly) return unifiedGroups;
+    const allowed = new Set(filterStatuses);
     return unifiedGroups
       .map((ug) => ({
         ...ug,
         paneItems: ug.paneItems.filter(
-          (pi) => pi.notification !== null || pi.pane.agentStatus === "waiting",
+          (pi) =>
+            pi.notification !== null ||
+            (pi.pane.agentStatus !== null && allowed.has(pi.pane.agentStatus)),
         ),
       }))
       .filter((ug) => ug.paneItems.length > 0);
-  }, [unifiedGroups, filterNotifiedOnly]);
+  }, [unifiedGroups, filterNotifiedOnly, filterStatuses]);
 
   // Auto-collapse groups without notifications (respect manual toggles)
   // When not filtering, always expand the active pane's group
@@ -1104,6 +1118,7 @@ export function App() {
         <PanelHeader
           globalMuted={globalMuted}
           filterNotifiedOnly={filterNotifiedOnly}
+          filterStatuses={filterStatuses}
           showNonAgentPanes={showNonAgentPanes}
           appsViewActive={activeView === "apps"}
           onToggleFilter={() => {

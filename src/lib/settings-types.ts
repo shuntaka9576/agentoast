@@ -1,3 +1,5 @@
+import type { AgentStatus } from "@/lib/types";
+
 export type ToastPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 export type ToastDisplay = "active" | "all";
@@ -7,6 +9,7 @@ export interface SettingsPayload {
   toastPersistent: boolean;
   toastPositions: ToastPosition[];
   toastDisplay: ToastDisplay;
+  filterStatuses: AgentStatus[];
   togglePanelShortcut: string;
   editor: string;
   autostartEnabled: boolean;

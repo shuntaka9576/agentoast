@@ -56,7 +56,7 @@ const SECTIONS: Section[] = [
           { key: "D", action: "Delete all" },
           { key: "C", action: "Collapse all" },
           { key: "E", action: "Expand all" },
-          { key: "F", action: "Filter notified" },
+          { key: "F", action: "Toggle filter" },
           { key: "T", action: "Show all tmux panes" },
           { key: "y", action: "Copy $TMUX_PANE" },
           { key: "a", action: "Toggle apps" },

@@ -25,7 +25,7 @@ use std::time::Duration;
 
 use agentoast_shared::config::{self, AllowedApp, AppConfig, ToastDisplay, ToastPosition};
 use agentoast_shared::db;
-use agentoast_shared::models::{Notification, TmuxPaneGroup};
+use agentoast_shared::models::{AgentStatus, Notification, TmuxPaneGroup};
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -604,6 +604,14 @@ fn get_filter_notified_only(state: tauri::State<'_, Mutex<AppState>>) -> Result<
 }
 
 #[tauri::command]
+fn get_filter_statuses(
+    state: tauri::State<'_, Mutex<AppState>>,
+) -> Result<Vec<AgentStatus>, String> {
+    let state = state.lock().map_err(|e| e.to_string())?;
+    Ok(state.config.notification.filter_statuses.clone())
+}
+
+#[tauri::command]
 fn save_filter_notified_only(
     state: tauri::State<'_, Mutex<AppState>>,
     value: bool,
@@ -655,6 +663,7 @@ pub struct SettingsPayload {
     pub toast_persistent: bool,
     pub toast_positions: Vec<ToastPosition>,
     pub toast_display: ToastDisplay,
+    pub filter_statuses: Vec<AgentStatus>,
     pub toggle_panel_shortcut: String,
     pub editor: String,
     pub autostart_enabled: bool,
@@ -675,6 +684,7 @@ fn get_settings(state: tauri::State<'_, Mutex<AppState>>) -> Result<SettingsPayl
         toast_persistent: state.config.toast.persistent,
         toast_positions: state.config.toast.positions.clone(),
         toast_display: state.config.toast.display,
+        filter_statuses: state.config.notification.filter_statuses.clone(),
         toggle_panel_shortcut: state.config.keybinding.toggle_panel.clone(),
         editor: state.config.editor.clone().unwrap_or_default(),
         autostart_enabled,
@@ -716,6 +726,7 @@ fn save_settings(
             guard.config.toast.persistent,
             guard.config.toast.positions.clone(),
             guard.config.toast.display,
+            guard.config.notification.filter_statuses.clone(),
             guard.config.keybinding.toggle_panel.clone(),
             guard.config.editor.clone().unwrap_or_default(),
         )
@@ -725,11 +736,13 @@ fn save_settings(
         old_toast_persistent,
         old_toast_positions,
         old_toast_display,
+        old_filter_statuses,
         old_shortcut_str,
         old_editor,
     ) = snapshot;
 
     let shortcut_changed = old_shortcut_str != payload.toggle_panel_shortcut;
+    let filter_statuses_changed = old_filter_statuses != payload.filter_statuses;
 
     // --- Phase 1: try to apply the runtime shortcut change up front. ---
     //
@@ -755,6 +768,10 @@ fn save_settings(
         }
         if old_toast_display != payload.toast_display {
             config::save_toast_display(payload.toast_display).map_err(|e| e.to_string())?;
+        }
+        if filter_statuses_changed {
+            config::save_notification_filter_statuses(&payload.filter_statuses)
+                .map_err(|e| e.to_string())?;
         }
         if shortcut_changed {
             config::save_keybinding_toggle_panel(&payload.toggle_panel_shortcut)
@@ -796,6 +813,15 @@ fn save_settings(
                 e
             );
         }
+        if filter_statuses_changed {
+            if let Err(e) = config::save_notification_filter_statuses(&old_filter_statuses) {
+                log::error!(
+                    "Rollback: failed to restore notification.filter_statuses={:?}: {}",
+                    old_filter_statuses,
+                    e
+                );
+            }
+        }
         if shortcut_changed {
             if let Err(e) = config::save_keybinding_toggle_panel(&old_shortcut_str) {
                 log::error!(
@@ -825,6 +851,7 @@ fn save_settings(
         guard.config.toast.persistent = payload.toast_persistent;
         guard.config.toast.positions = payload.toast_positions.clone();
         guard.config.toast.display = payload.toast_display;
+        guard.config.notification.filter_statuses = payload.filter_statuses.clone();
         guard.config.keybinding.toggle_panel = payload.toggle_panel_shortcut.clone();
         guard.config.editor = if payload.editor.is_empty() {
             None
@@ -841,6 +868,9 @@ fn save_settings(
         payload.toast_positions.clone(),
         payload.toast_display,
     );
+    if filter_statuses_changed {
+        let _ = app_handle.emit("settings:filter_statuses_changed", &payload.filter_statuses);
+    }
 
     // --- Phase 5: autostart (System Events login item). Not mirrored in
     // config.toml, so a failure here is surfaced but does not need a toml
@@ -1222,6 +1252,7 @@ pub fn run() {
             delete_notifications_by_panes,
             delete_all_notifications,
             get_filter_notified_only,
+            get_filter_statuses,
             save_filter_notified_only,
             get_show_non_agent_panes,
             save_show_non_agent_panes,

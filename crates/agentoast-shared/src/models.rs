@@ -51,12 +51,24 @@ impl std::fmt::Display for IconType {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum AgentStatus {
     Running,
     Idle,
     Waiting,
+}
+
+impl AgentStatus {
+    /// The canonical lowercase string used in config.toml and IPC payloads.
+    /// Must stay in lockstep with `#[serde(rename_all = "lowercase")]` above.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            AgentStatus::Running => "running",
+            AgentStatus::Idle => "idle",
+            AgentStatus::Waiting => "waiting",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
