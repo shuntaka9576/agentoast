@@ -133,10 +133,10 @@ enum HookAgent {
     Antigravity,
     /// Handle Claude Code hook events (reads JSON from stdin)
     Claude,
-    /// Handle Codex hook events (reads JSON from last CLI argument)
+    /// Handle Codex hook events (reads JSON from stdin for `hooks.json`, or from CLI arg for legacy `notify`)
     Codex {
-        /// JSON payload (passed as the last argument by Codex)
-        json: String,
+        /// Optional JSON payload (passed as the last argument by legacy Codex `notify`; omit to read from stdin for `hooks.json`)
+        json: Option<String>,
     },
     /// Handle Copilot CLI hook events (reads JSON from stdin, event name from --event arg)
     Copilot {
@@ -308,7 +308,7 @@ fn run(cli: Cli) {
         Commands::Hook { agent } => match agent {
             HookAgent::Antigravity => hooks::antigravity::handle(),
             HookAgent::Claude => hooks::claude::handle(),
-            HookAgent::Codex { json } => hooks::codex::handle(&json),
+            HookAgent::Codex { json } => hooks::codex::handle(json.as_deref()),
             HookAgent::Copilot { event } => hooks::copilot::handle(&event),
             HookAgent::Opencode { json } => hooks::opencode::handle(&json),
             HookAgent::Pi { json } => hooks::pi::handle(&json),

@@ -323,7 +323,11 @@ impl Default for CodexHookConfig {
 }
 
 fn default_codex_events() -> Vec<String> {
-    vec!["agent-turn-complete".to_string()]
+    vec![
+        "Stop".to_string(),
+        "PermissionRequest".to_string(),
+        "agent-turn-complete".to_string(),
+    ]
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -598,13 +602,13 @@ fn default_config_template() -> &'static str {
 # Codex agent settings
 [notification.agents.codex]
 # Events that trigger notifications
-# Available: agent-turn-complete
-# events = ["agent-turn-complete"]
+# Available: Stop, PermissionRequest (hooks.json), agent-turn-complete (legacy notify)
+# events = ["Stop", "PermissionRequest", "agent-turn-complete"]
 
 # Events that auto-focus the terminal (default: none)
 # focus_events = []
 
-# Include last-assistant-message as notification body (default: true, truncated to 200 chars)
+# Include last assistant message / tool info as notification body (default: true, truncated to 200 chars)
 # include_body = true
 
 # OpenCode agent settings
@@ -788,7 +792,10 @@ focus_events = ["Stop", "permission_prompt"]
     #[test]
     fn default_codex_hook_config() {
         let config = CodexHookConfig::default();
-        assert_eq!(config.events, vec!["agent-turn-complete"]);
+        assert_eq!(
+            config.events,
+            vec!["Stop", "PermissionRequest", "agent-turn-complete"]
+        );
         assert!(config.focus_events.is_empty());
         assert!(config.include_body);
     }
@@ -822,7 +829,7 @@ include_body = false
         assert!(!config.notification.agents.codex.include_body);
         assert_eq!(
             config.notification.agents.codex.events,
-            vec!["agent-turn-complete"]
+            vec!["Stop", "PermissionRequest", "agent-turn-complete"]
         );
     }
 
