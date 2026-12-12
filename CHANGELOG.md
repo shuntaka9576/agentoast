@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.52.0](https://github.com/shuntaka9576/agentoast/compare/v0.51.2...v0.52.0) - 2026-12-12
+
+- feat: configure agent statuses for the panel filter by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/402
+
 ## [v0.51.2](https://github.com/shuntaka9576/agentoast/compare/v0.51.1...v0.51.2) - 2026-12-11
 
 - ci: adopt GitHub Actions workflow dependency lockfile by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/399
