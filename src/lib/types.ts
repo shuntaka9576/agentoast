@@ -69,7 +69,24 @@ export type FlatItem =
   | { type: "group-header"; groupKey: string }
   | { type: "pane-item"; groupKey: string; paneItem: PaneItem };
 
-export type PanelView = "main" | "apps";
+export type PanelView = "main" | "apps" | "usage";
+
+export type UsageProvider = "codex" | "agy";
+
+export type UsageReports = Partial<Record<UsageProvider, Usage>>;
+
+export interface UsageLimit {
+  group: string;
+  window: string;
+  remainingPercent: number;
+  resetsAt: string | null;
+}
+
+export interface Usage {
+  provider: UsageProvider;
+  limits: UsageLimit[];
+  error: string | null;
+}
 
 export interface RunningApp {
   bundleId: string;

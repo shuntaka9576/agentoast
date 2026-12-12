@@ -22,6 +22,13 @@ A toast pops up whenever an agent completes or needs attention — click it to j
 
 <img src="docs/assets/toast.png" width="400" alt="toast" />
 
+## Provider integrations
+
+agentoast is designed to respect each provider's terms of service.
+
+- Usage tracking relies exclusively on documented features of [official CLIs](#codex-and-antigravity-usage).
+- Agent status is determined locally by [parsing tmux pane output](src-tauri/src/sessions/agents/).
+
 ## Requirements
 
 | Command | Purpose                               | Required |
@@ -62,15 +69,17 @@ brew uninstall --cask shuntaka9576/tap/agentoast
 
 ### Works With
 
-| Agent                                                    | Hook Config                            | Events                              | Status Detection                       |
-| -------------------------------------------------------- | -------------------------------------- | ----------------------------------- | -------------------------------------- |
-| [Antigravity CLI](https://antigravity.google/)           | `~/.gemini/config/hooks.json`          | Stop, Error                         | Running / Idle / Waiting               |
-| [Claude Code](https://github.com/anthropics/claude-code) | `~/.claude/settings.json`              | Stop, Permission, Auth, Elicitation | Running / Idle / Waiting / Agent Teams |
-| [Codex](https://github.com/openai/codex)                 | `~/.codex/hooks.json`                  | Stop, Permission                    | Running / Idle / Waiting               |
-| [Copilot CLI](https://github.com/github/copilot-cli)     | `.github/hooks/*.json`                 | Agent Stop, Error                   | Running / Idle / Waiting               |
-| [opencode](https://github.com/anomalyco/opencode)        | Plugin (`~/.config/opencode/plugins/`) | Session Idle, Error, Permission     | Running / Idle / Waiting               |
-| [Pi](https://pi.dev/)                                    | Extension (`~/.pi/agent/extensions/`)  | Settled, Error, UI Prompt           | Running / Idle / Waiting               |
-| 🚧 [Kiro CLI](https://github.com/aws/kiro-cli)           | —                                      | —                                   | —                                      |
+| Agent                                                    | Hook Config                            | Events                              | Status Detection                       | Usage                                                                                                           |
+| -------------------------------------------------------- | -------------------------------------- | ----------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [Antigravity CLI](https://antigravity.google/)           | `~/.gemini/config/hooks.json`          | Stop, Error                         | Running / Idle / Waiting               | Supported. `agy usage --json` (v1.5.22+) or `agy -p '/usage' --output-format json` (v1.5.18–1.5.21)             |
+| [Claude Code](https://github.com/anthropics/claude-code) | `~/.claude/settings.json`              | Stop, Permission, Auth, Elicitation | Running / Idle / Waiting / Agent Teams | Unsupported. No standalone quota command in the [CLI reference](https://code.claude.com/docs/en/cli-reference). |
+| [Codex](https://github.com/openai/codex)                 | `~/.codex/hooks.json`                  | Stop, Permission                    | Running / Idle / Waiting               | Supported. `codex app-server` via `account/rateLimits/read` (JSON-RPC over stdio)                               |
+| [Copilot CLI](https://github.com/github/copilot-cli)     | `.github/hooks/*.json`                 | Agent Stop, Error                   | Running / Idle / Waiting               | —                                                                                                               |
+| [opencode](https://github.com/anomalyco/opencode)        | Plugin (`~/.config/opencode/plugins/`) | Session Idle, Error, Permission     | Running / Idle / Waiting               | —                                                                                                               |
+| [Pi](https://pi.dev/)                                    | Extension (`~/.pi/agent/extensions/`)  | Settled, Error, UI Prompt           | Running / Idle / Waiting               | —                                                                                                               |
+| 🚧 [Kiro CLI](https://github.com/aws/kiro-cli)           | —                                      | —                                   | —                                      | —                                                                                                               |
+
+Press `u` in the panel to see [remaining quotas and reset times](#codex-and-antigravity-usage) for supported agents.
 
 All agents utilize the built-in CLI (`agentoast hook <agent>`). See the [Integration](#integration) section for setup details. If you'd like to see support for other agents, please feel free to [open an issue](https://github.com/shuntaka9576/agentoast/issues).
 
@@ -229,11 +238,32 @@ Panel shortcuts (press `?` in the panel to see this list).
 | `D`                 | Delete all notifs                 |
 | `C` / `E`           | Collapse all / Expand all         |
 | `F`                 | Toggle filter                     |
+| `u`                 | Toggle usage                      |
 | `Tab` / `Shift+Tab` | Jump to next / prev notified pane |
 | `Esc`               | Close                             |
 | `?`                 | Help                              |
 
 The global shortcut to toggle the panel is `Cmd+Ctrl+N` (configurable in `config.toml`).
+
+### Codex and Antigravity usage
+
+The panel footer shows the lowest remaining percentage across each provider's model groups for each window (`5h` and `7d` when available). Press `u` or click the footer to see all groups, local reset times, and a refresh button for each provider. Press `u` or `Esc` to return.
+
+Opening the panel or usage view checks for fresh data. Results are cached in memory for up to five minutes or until the next reset. Manual refresh and the CLI bypass the cache. There is no background polling for usage.
+
+```bash
+agentoast usage          # Both providers
+agentoast usage codex    # Codex only
+agentoast usage agy      # Antigravity only
+agentoast usage --json   # Array of provider reports, with UTC reset times
+```
+
+Sign in through each CLI you want to use. Quota checks use that CLI's existing login.
+
+- **Codex** uses [Codex App Server](https://developers.openai.com/codex/app-server/) over standard input and output. It reads `account/rateLimits/read` and converts each returned usage percentage to the percentage left.
+- **Antigravity** uses [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/) on v1.5.22 and later. On v1.5.18–1.5.21 it runs `agy -p '/usage' --output-format json`. Gemini API key logins do not provide these quotas.
+
+Only percentage-based limits are shown. A missing reset time is `null` in JSON. If one provider fails, the other provider's results remain available. The command exits with status 1 when no requested provider returns a quota.
 
 ### Notification
 
