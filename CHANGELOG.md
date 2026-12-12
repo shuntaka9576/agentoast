@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.56.0](https://github.com/shuntaka9576/agentoast/compare/v0.55.0...v0.56.0) - 2026-12-12
+
+- feat: show quota usage and reset countdowns by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/411
+
 ## [v0.55.0](https://github.com/shuntaka9576/agentoast/compare/v0.54.0...v0.55.0) - 2026-12-12
 
 - feat: show Codex and Antigravity quotas in the panel and CLI by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/409
