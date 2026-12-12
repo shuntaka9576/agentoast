@@ -69,19 +69,12 @@ function QuotaRow({
       {expired ? (
         <span className="text-[var(--text-tertiary)]">—</span>
       ) : (
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="flex items-center gap-1 font-semibold text-[var(--badge-notif-text)]">
-              <span className="size-2 rounded-[2px] bg-current" />
-              {used}% used
-            </span>
-            <span className="flex items-center gap-1 text-[var(--text-secondary)]">
-              {limit.remainingPercent}% left
-              <span className="quota-remaining size-2 rounded-[2px]" />
-            </span>
-          </div>
-          <div className="quota-remaining h-2 overflow-hidden rounded-sm" aria-hidden="true">
-            <div className="h-full bg-[var(--badge-notif-text)]" style={{ width: `${used}%` }} />
+        <div className="space-y-1" title={`${limit.remainingPercent}% left`}>
+          <span className="block text-[12px] font-semibold leading-4 text-[var(--quota-used)]">
+            {used}% used
+          </span>
+          <div className="quota-meter" aria-hidden="true">
+            <div className="h-full bg-[var(--quota-used)]" style={{ width: `${used}%` }} />
           </div>
         </div>
       )}
@@ -89,7 +82,7 @@ function QuotaRow({
         <button
           type="button"
           onClick={onRefresh}
-          className="justify-self-end text-[11px] text-[var(--badge-notif-text)]"
+          className="justify-self-end text-[11px] text-[var(--quota-used)]"
         >
           Refresh quota
         </button>
@@ -253,11 +246,9 @@ export function UsageFooter({
         onClick={onToggle}
         title={active ? "Back to notifications (u)" : "Show usage (u)"}
         aria-expanded={active}
-        className="flex flex-1 items-center gap-2 py-1.5 whitespace-nowrap tabular-nums hover:text-[var(--text-primary)]"
+        className={`flex items-center gap-2 py-1.5 whitespace-nowrap tabular-nums hover:text-[var(--text-primary)] ${active ? "ml-auto" : "flex-1"}`}
       >
-        {active ? (
-          "Quota used by model group"
-        ) : (
+        {!active && (
           <>
             <Summary provider="codex" report={reports.codex} />
             <Summary provider="agy" report={reports.agy} />

@@ -247,7 +247,7 @@ The global shortcut to toggle the panel is `Cmd+Ctrl+N` (configurable in `config
 
 ### Codex and Antigravity usage
 
-The footer shows the highest percentage used across each provider's model groups for each window (`5h` and `7d` when available). Press `u` or click the footer to see usage by group, a countdown to each reset, and the local reset time (24-hour clock). Each bar shows usage in solid blue on the left and remaining quota in stripes on the right. Use the refresh button to update a provider. Press `u` or `Esc` to return.
+The footer shows the highest percentage used across each provider's model groups for each window (`5h` and `7d` when available). Press `u` or click the footer to see usage by group, a countdown to each reset, and the local reset time (24-hour clock). Teal segments show usage. Hover over the meter to see the percentage left. Use the refresh button to update a provider. Press `u` or `Esc` to return.
 
 Opening the panel or usage view checks for fresh data. Results are cached in memory for up to five minutes or until the next reset. Manual refresh and the CLI bypass the cache. There is no background polling for usage.
 
