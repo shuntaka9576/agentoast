@@ -273,8 +273,9 @@ pub(super) fn run(provider: Option<Provider>, json: bool) -> io::Result<()> {
                     format!("{name} / {}", row.group)
                 };
                 print!(
-                    "{group:<28} {:<9} {:>3}% left",
-                    row.window, row.remaining_percent
+                    "{group:<28} {:<9} {:>3}% used",
+                    row.window,
+                    100 - row.remaining_percent
                 );
                 if let Some(reset) = &row.resets_at {
                     print!("  resets {reset}");

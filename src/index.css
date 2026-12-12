@@ -21,6 +21,9 @@
   --badge-stop-text: #16a34a;
   --badge-notif-bg: rgba(59, 130, 246, 0.15);
   --badge-notif-text: #2563eb;
+  --quota-used: #08766d;
+  --quota-warning: #975606;
+  --quota-exhausted: #bc343b;
   --tray-arrow-fill: rgba(244, 244, 245, 0.95);
   --scrollbar-thumb: rgba(0, 0, 0, 0.15);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.25);
@@ -73,6 +76,9 @@
     --badge-stop-text: #4ade80;
     --badge-notif-bg: rgba(59, 130, 246, 0.2);
     --badge-notif-text: #60a5fa;
+    --quota-used: #69d1bf;
+    --quota-warning: #edb562;
+    --quota-exhausted: #ff868b;
     --tray-arrow-fill: rgba(28, 28, 30, 0.95);
     --scrollbar-thumb: rgba(255, 255, 255, 0.15);
     --scrollbar-thumb-hover: rgba(255, 255, 255, 0.25);
@@ -110,6 +116,13 @@ body,
   overflow: hidden;
   margin: 0;
   padding: 0;
+}
+
+.quota-meter {
+  height: 10px;
+  background: var(--hover-bg-strong);
+  mask: linear-gradient(to right, currentColor 0 calc(100% - 2px), transparent 0) 0 0 / 5% 100%
+    repeat-x;
 }
 
 .tray-arrow {

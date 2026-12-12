@@ -73,7 +73,8 @@ export type PanelView = "main" | "apps" | "usage";
 
 export type UsageProvider = "codex" | "agy";
 
-export type UsageReports = Partial<Record<UsageProvider, Usage>>;
+export type UsageSample = Usage & { sampledAt: number };
+export type UsageReports = Partial<Record<UsageProvider, UsageSample>>;
 
 export interface UsageLimit {
   group: string;
