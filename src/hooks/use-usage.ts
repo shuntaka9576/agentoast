@@ -26,7 +26,7 @@ export function useUsage() {
       .map((row) => Date.parse(row.resetsAt ?? ""))
       .filter((t) => t > now);
     expiresAt.current[provider] = Math.min(now + CACHE_MS, ...resets);
-    setReports((prev) => ({ ...prev, [provider]: report }));
+    setReports((prev) => ({ ...prev, [provider]: { ...report, sampledAt: now } }));
   }, []);
 
   const checkUsage = useCallback(() => {

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, TimerReset } from "lucide-react";
+import { RefreshCw, TimerReset, TriangleAlert } from "lucide-react";
 import { IconPreset } from "@/components/icons/source-icon";
-import type { Usage, UsageLimit, UsageProvider, UsageReports } from "@/lib/types";
+import { quotaPace } from "@/lib/quota-pace";
+import type { Usage, UsageLimit, UsageProvider, UsageReports, UsageSample } from "@/lib/types";
 
 // Use an unambiguous month and a 24-hour clock in the user's time zone.
 const resetTime = new Intl.DateTimeFormat("en-GB", {
@@ -48,18 +49,30 @@ function countdown(ms: number) {
 
 function QuotaRow({
   limit,
+  sampledAt,
   now,
   onRefresh,
 }: {
   limit: UsageLimit;
+  sampledAt: number;
   now: number;
   onRefresh: () => void;
 }) {
   const used = usedPercent(limit);
   const reset = limit.resetsAt ? Date.parse(limit.resetsAt) : NaN;
-  const expired = reset <= now;
+  const currentTime = Math.max(now, sampledAt);
+  const expired = reset <= currentTime;
   const localTime = Number.isFinite(reset) ? resetTime.format(reset) : null;
-  const remaining = reset > now ? countdown(reset - now) : null;
+  const remaining = reset > currentTime ? countdown(reset - currentTime) : null;
+  const pace = quotaPace(limit.window, used, reset, sampledAt);
+  const untilLimit = pace?.limitAt != null ? pace.limitAt - currentTime : null;
+  const paceLabel = pace ? `Even pace at last check: ${Math.round(pace.percent)}%` : "";
+  const color =
+    used === 100
+      ? "text-[var(--quota-exhausted)]"
+      : untilLimit !== null
+        ? "text-[var(--quota-warning)]"
+        : "text-[var(--quota-used)]";
 
   return (
     <div className="grid grid-cols-[26px_1fr_98px] items-center gap-3 tabular-nums">
@@ -69,12 +82,36 @@ function QuotaRow({
       {expired ? (
         <span className="text-[var(--text-tertiary)]">—</span>
       ) : (
-        <div className="space-y-1" title={`${limit.remainingPercent}% left`}>
-          <span className="block text-[12px] font-semibold leading-4 text-[var(--quota-used)]">
-            {used}% used
-          </span>
-          <div className="quota-meter" aria-hidden="true">
-            <div className="h-full bg-[var(--quota-used)]" style={{ width: `${used}%` }} />
+        <div
+          className={`space-y-1 ${color}`}
+          title={[`${limit.remainingPercent}% left`, paceLabel].filter(Boolean).join(" · ")}
+        >
+          <div className="flex items-center justify-between leading-4">
+            <span className="text-[12px] font-semibold">{used}% used</span>
+            {untilLimit !== null &&
+              (untilLimit > 0 ? (
+                <span className="flex items-center gap-1 text-[10px] font-medium">
+                  <TriangleAlert size={11} aria-hidden="true" />
+                  Limit in {untilLimit < 60_000 ? "<1m" : `~${countdown(untilLimit)}`}
+                </span>
+              ) : (
+                <button type="button" className="text-[10px]" onClick={onRefresh}>
+                  Refresh quota
+                </button>
+              ))}
+          </div>
+          <div className="relative">
+            <div className="quota-meter" aria-hidden="true">
+              <div className="h-full bg-current" style={{ width: `${used}%` }} />
+            </div>
+            {pace && (
+              <span
+                className="absolute -inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full bg-[var(--text-primary)] ring-1 ring-[var(--surface-elevated)]"
+                style={{ left: `${pace.percent}%` }}
+              >
+                <span className="sr-only">{paceLabel}</span>
+              </span>
+            )}
           </div>
         </div>
       )}
@@ -119,7 +156,7 @@ function ProviderUsage({
 }: {
   provider: UsageProvider;
   now: number;
-  report?: Usage;
+  report?: UsageSample;
   onRefresh: () => void;
 }) {
   const title = provider === "codex" ? "Codex" : "Antigravity";
@@ -153,6 +190,7 @@ function ProviderUsage({
               <QuotaRow
                 key={`${limit.window}-${index}`}
                 limit={limit}
+                sampledAt={report.sampledAt}
                 now={now}
                 onRefresh={onRefresh}
               />
