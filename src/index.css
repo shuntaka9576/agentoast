@@ -112,6 +112,14 @@ body,
   padding: 0;
 }
 
+.quota-remaining {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--text-faint) 0 1.5px,
+    var(--hover-bg) 1.5px 4px
+  );
+}
+
 .tray-arrow {
   width: 0;
   height: 0;

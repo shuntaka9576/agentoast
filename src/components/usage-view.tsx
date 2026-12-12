@@ -62,23 +62,29 @@ function QuotaRow({
   const remaining = reset > now ? countdown(reset - now) : null;
 
   return (
-    <div className="grid grid-cols-[1fr_108px] items-center gap-5 tabular-nums">
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-          <span>{windowLabel(limit.window)}</span>
-          <span className="font-semibold text-[var(--text-primary)]">
-            {expired ? "—" : `${used}% used`}
-          </span>
+    <div className="grid grid-cols-[26px_1fr_98px] items-center gap-3 tabular-nums">
+      <span className="rounded bg-[var(--hover-bg)] py-1 text-center text-[11px] font-medium text-[var(--text-secondary)]">
+        {windowLabel(limit.window)}
+      </span>
+      {expired ? (
+        <span className="text-[var(--text-tertiary)]">—</span>
+      ) : (
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="flex items-center gap-1 font-semibold text-[var(--badge-notif-text)]">
+              <span className="size-2 rounded-[2px] bg-current" />
+              {used}% used
+            </span>
+            <span className="flex items-center gap-1 text-[var(--text-secondary)]">
+              {limit.remainingPercent}% left
+              <span className="quota-remaining size-2 rounded-[2px]" />
+            </span>
+          </div>
+          <div className="quota-remaining h-2 overflow-hidden rounded-sm" aria-hidden="true">
+            <div className="h-full bg-[var(--badge-notif-text)]" style={{ width: `${used}%` }} />
+          </div>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--hover-bg-strong)]">
-          {!expired && (
-            <div
-              className="h-full rounded-full bg-[var(--badge-notif-text)]"
-              style={{ width: `${used}%` }}
-            />
-          )}
-        </div>
-      </div>
+      )}
       {expired ? (
         <button
           type="button"
