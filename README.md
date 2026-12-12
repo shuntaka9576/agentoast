@@ -66,7 +66,7 @@ brew uninstall --cask shuntaka9576/tap/agentoast
 | -------------------------------------------------------- | -------------------------------------- | ----------------------------------- | -------------------------------------- |
 | [Antigravity CLI](https://antigravity.google/)           | `~/.gemini/config/hooks.json`          | Stop, Error                         | Running / Idle / Waiting               |
 | [Claude Code](https://github.com/anthropics/claude-code) | `~/.claude/settings.json`              | Stop, Permission, Auth, Elicitation | Running / Idle / Waiting / Agent Teams |
-| [Codex](https://github.com/openai/codex)                 | `~/.codex/config.toml`                 | Turn Complete                       | Running / Idle / Waiting               |
+| [Codex](https://github.com/openai/codex)                 | `~/.codex/hooks.json`                  | Stop, Permission                    | Running / Idle / Waiting               |
 | [Copilot CLI](https://github.com/github/copilot-cli)     | `.github/hooks/*.json`                 | Agent Stop, Error                   | Running / Idle / Waiting               |
 | [opencode](https://github.com/anomalyco/opencode)        | Plugin (`~/.config/opencode/plugins/`) | Session Idle, Error, Permission     | Running / Idle / Waiting               |
 | [Pi](https://pi.dev/)                                    | Extension (`~/.pi/agent/extensions/`)  | Settled, Error, UI Prompt           | Running / Idle / Waiting               |
@@ -145,13 +145,13 @@ For the most common options (toast duration, global shortcut, editor), you can a
 # Codex agent settings
 [notification.agents.codex]
 # Events that trigger notifications
-# Available: agent-turn-complete
-# events = ["agent-turn-complete"]
+# Available: Stop, PermissionRequest (hooks.json), agent-turn-complete (legacy notify)
+# events = ["Stop", "PermissionRequest", "agent-turn-complete"]
 
 # Events that auto-focus the terminal (default: none)
 # focus_events = []
 
-# Include last-assistant-message as notification body (default: true, truncated to 200 chars)
+# Include last assistant message / tool info as notification body (default: true, truncated to 200 chars)
 # include_body = true
 
 # OpenCode agent settings
@@ -305,13 +305,57 @@ No Deno dependency required. The CLI reads hook data from stdin and writes direc
 
 ##### Codex
 
-`~/.codex/config.toml`
+Recommended (`~/.codex/hooks.json`):
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "agentoast hook codex"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "agentoast hook codex"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Ensure hooks are enabled in `~/.codex/config.toml`:
+
+```toml
+[features]
+hooks = true
+```
+
+The CLI reads hook data from stdin, writes to the notification database, and prints `{}` on stdout so Codex never blocks the agent loop.
+
+Supported events
+
+| Event                               | Notification      |
+| ----------------------------------- | ----------------- |
+| `Stop`                              | Stop (green)      |
+| `PermissionRequest`                 | Permission (blue) |
+| `agent-turn-complete` (legacy only) | Stop (green)      |
+
+Legacy `notify` in `~/.codex/config.toml` is also still supported (no Deno dependency required; see [`examples/notify/codex.ts`](examples/notify/codex.ts) for a Deno-based alternative). Spurious `agent-turn-complete` notifications emitted by Codex's background thread-title generator are filtered out automatically:
 
 ```toml
 notify = ["agentoast", "hook", "codex"]
 ```
-
-No Deno dependency required. The CLI reads hook data from the last command-line argument and writes directly to the notification database. See [`examples/notify/codex.ts`](examples/notify/codex.ts) for a Deno-based alternative.
 
 ##### opencode
 
