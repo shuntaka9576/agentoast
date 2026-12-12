@@ -463,6 +463,11 @@ fn focus_terminal(
 }
 
 #[tauri::command]
+async fn get_usage(provider: agentoast_cli::usage::Provider) -> agentoast_cli::usage::Usage {
+    provider.fetch().await
+}
+
+#[tauri::command]
 async fn get_sessions(app_handle: tauri::AppHandle) -> Result<Vec<TmuxPaneGroup>, String> {
     #[cfg(target_os = "macos")]
     {
@@ -1244,6 +1249,7 @@ pub fn run() {
             show_panel,
             focus_terminal,
             get_sessions,
+            get_usage,
             get_focused_pane,
             get_notifications,
             get_unread_count,

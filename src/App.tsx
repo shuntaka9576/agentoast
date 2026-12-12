@@ -7,8 +7,10 @@ import { useNotifications } from "@/hooks/use-notifications";
 import { useMute } from "@/hooks/use-mute";
 import { useSessions } from "@/hooks/use-sessions";
 import { useAppsAllowedApps } from "@/hooks/use-apps-allowed-apps";
+import { useUsage } from "@/hooks/use-usage";
 import { PanelHeader } from "@/components/panel-header";
 import { AppsView } from "@/components/apps-view";
+import { UsageFooter, UsageView } from "@/components/usage-view";
 import { RepoGroup } from "@/components/repo-group";
 import { KeybindHelp } from "@/components/keybind-help";
 import { SearchBar } from "@/components/search-bar";
@@ -35,6 +37,7 @@ export function App() {
 
   const [appVersion, setAppVersion] = useState("");
   const { allowedApps, iconMap: appIconMap } = useAppsAllowedApps();
+  const { reports, checkUsage, refresh } = useUsage();
   const [activeView, setActiveView] = useState<PanelView>("main");
   const [appsSelectedIndex, setAppsSelectedIndex] = useState(0);
 
@@ -490,7 +493,7 @@ export function App() {
       cancelSearch();
       return;
     }
-    if (activeView === "apps") {
+    if (activeView !== "main") {
       setActiveView("main");
       return;
     }
@@ -506,6 +509,7 @@ export function App() {
   // Reset selection when panel is shown
   useEffect(() => {
     const unlisten = listen("panel:shown", () => {
+      checkUsage();
       setSelectedKey(null);
       lastIndexRef.current = -1;
       repositionCancelledRef.current = false;
@@ -522,7 +526,7 @@ export function App() {
     return () => {
       unlisten.then((f) => f()).catch(() => {});
     };
-  }, []);
+  }, [checkUsage]);
 
   // Pick the initial cursor position when fresh data arrives and no selection
   // exists yet. Once a key is set, we never overwrite it here — the derived
@@ -751,6 +755,11 @@ export function App() {
     void invoke("hide_panel");
   }, []);
 
+  const toggleUsageView = () => {
+    if (activeView !== "usage") checkUsage();
+    setActiveView((view) => (view === "usage" ? "main" : "usage"));
+  };
+
   // Keyboard navigation — ref callback pattern for stable listener.
   // Esc is intercepted at the AppKit level and re-delivered via `panel:esc`
   // (handled by handleEscRef above), so this handler never sees it.
@@ -759,15 +768,22 @@ export function App() {
     // While the search input is mounted, swallow keystrokes so j/k/d don't
     // fire underneath the typing cursor.
     if (searchActive) return;
+    if (e.key === "?") {
+      e.preventDefault();
+      setShowHelp((prev) => !prev);
+      return;
+    }
+    if (e.key === "u" && !showHelp && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      if (!e.repeat) toggleUsageView();
+      return;
+    }
+    if (activeView === "usage") return;
     // Apps view has its own (much smaller) navigation surface. Handle it
     // inline so the main-view branch below stays focused on the unified
     // group/pane list.
     if (activeView === "apps") {
       switch (e.key) {
-        case "?":
-          e.preventDefault();
-          setShowHelp((prev) => !prev);
-          return;
         case "j":
         case "ArrowDown":
           if (showHelp) return;
@@ -836,10 +852,6 @@ export function App() {
       }
     }
     switch (e.key) {
-      case "?":
-        e.preventDefault();
-        setShowHelp((prev) => !prev);
-        break;
       case "a":
         if (showHelp) break;
         e.preventDefault();
@@ -1145,7 +1157,9 @@ export function App() {
         />
 
         <div className="relative flex-1 min-h-0">
-          {activeView === "apps" ? (
+          {activeView === "usage" ? (
+            <UsageView reports={reports} onRefresh={(provider) => void refresh(provider, true)} />
+          ) : activeView === "apps" ? (
             <div className="h-full overflow-y-auto">
               <AppsView
                 allowedApps={allowedApps}
@@ -1198,18 +1212,15 @@ export function App() {
             </div>
           )}
           {showHelp && <KeybindHelp onClose={() => setShowHelp(false)} />}
-          {!showHelp && !searchActive && (
-            <button
-              type="button"
-              tabIndex={-1}
-              onClick={() => setShowHelp(true)}
-              className="absolute bottom-2 right-2 w-4 h-4 rounded-full border border-[var(--text-tertiary)] flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] hover:border-[var(--text-secondary)] cursor-pointer bg-transparent p-0"
-              style={{ fontSize: "10px", lineHeight: 1 }}
-            >
-              ?
-            </button>
-          )}
         </div>
+        {!showHelp && !searchActive && (
+          <UsageFooter
+            reports={reports}
+            active={activeView === "usage"}
+            onToggle={toggleUsageView}
+            onHelp={() => setShowHelp(true)}
+          />
+        )}
         {searchActive && activeView === "main" && (
           <SearchBar
             query={searchQuery}

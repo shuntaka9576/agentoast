@@ -1,4 +1,5 @@
 pub mod hooks;
+pub mod usage;
 
 use agentoast_shared::models::IconType;
 use agentoast_shared::{agent_detect, config, db, tmux};
@@ -123,6 +124,16 @@ enum Commands {
         pane: String,
     },
 
+    /// Show remaining Codex and Antigravity quotas and reset times
+    Usage {
+        /// Query only one CLI
+        #[arg(value_enum)]
+        provider: Option<usage::Provider>,
+        /// Print machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+
     /// Open config file in editor
     Config,
 }
@@ -170,6 +181,7 @@ pub fn try_run_cli() -> bool {
         "detect-agent",
         "hook",
         "list",
+        "usage",
         "dismiss",
         "config",
         "--version",
@@ -224,6 +236,12 @@ fn run(cli: Cli) {
     };
 
     match command {
+        Commands::Usage { provider, json } => {
+            if let Err(e) = usage::run(provider, json) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
         Commands::Send {
             badge,
             body,
