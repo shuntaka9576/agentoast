@@ -197,16 +197,17 @@ fn git_info_from_cwd() {
     let config_dir = tempfile::tempdir().unwrap();
     setup_db(data_dir.path());
 
-    // Use workspace root which is a git repo
-    let workspace_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
+    let repo = tempfile::tempdir().unwrap();
+    assert!(Command::new("git")
+        .args(["init", "-q", "-b", "hook-test"])
+        .current_dir(repo.path())
+        .status()
         .unwrap()
-        .parent()
-        .unwrap();
+        .success());
 
     let json = serde_json::json!({
         "hook_event_name": "Stop",
-        "cwd": workspace_root.to_str().unwrap()
+        "cwd": repo.path()
     })
     .to_string();
 
@@ -215,10 +216,7 @@ fn git_info_from_cwd() {
 
     let notifications = get_notifications(data_dir.path());
     assert_eq!(notifications.len(), 1);
-    assert!(
-        notifications[0].metadata.contains_key("branch"),
-        "metadata should contain branch info when cwd is a git repo"
-    );
+    assert_eq!(notifications[0].metadata["branch"], "hook-test");
 }
 
 #[test]
