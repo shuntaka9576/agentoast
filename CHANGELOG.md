@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.54.0](https://github.com/shuntaka9576/agentoast/compare/v0.53.0...v0.54.0) - 2026-12-12
+
+- fix: detect running background tasks in Antigravity CLI by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/407
+
 ## [v0.53.0](https://github.com/shuntaka9576/agentoast/compare/v0.52.0...v0.53.0) - 2026-12-12
 
 - feat: support Codex hooks.json and filter background title notifications by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/404
