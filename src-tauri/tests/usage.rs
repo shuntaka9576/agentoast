@@ -13,7 +13,7 @@ fn usage_command(codex: &str, agy: &str) -> (tempfile::TempDir, Command) {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_agentoast"));
     cmd.env("HOME", dir.path())
         .env("PATH", dir.path())
-        .args(["usage", "--json"]);
+        .arg("usage");
     (dir, cmd)
 }
 
@@ -37,7 +37,11 @@ fn codex_handles_notifications_and_returns_results_when_agy_is_unsupported() {
         echo 1.5.17
         "#,
     );
-    let output = cmd.output().unwrap();
+    let text = cmd.output().unwrap();
+    assert!(text.status.success());
+    assert!(String::from_utf8_lossy(&text.stdout).contains("21% used"));
+
+    let output = cmd.arg("--json").output().unwrap();
     assert!(output.status.success());
     let reports: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(reports[0]["limits"][0]["remainingPercent"], 79);
@@ -56,7 +60,7 @@ fn agy_only_uses_the_dedicated_command_and_surfaces_failure() {
         exit 1
         "#,
     );
-    let output = cmd.arg("agy").output().unwrap();
+    let output = cmd.args(["agy", "--json"]).output().unwrap();
     assert_eq!(output.status.code(), Some(1));
     assert!(!dir.path().join("unexpected").exists());
     assert_eq!(

@@ -79,7 +79,7 @@ brew uninstall --cask shuntaka9576/tap/agentoast
 | [Pi](https://pi.dev/)                                    | Extension (`~/.pi/agent/extensions/`)  | Settled, Error, UI Prompt           | Running / Idle / Waiting               | —                                                                                                               |
 | 🚧 [Kiro CLI](https://github.com/aws/kiro-cli)           | —                                      | —                                   | —                                      | —                                                                                                               |
 
-Press `u` in the panel to see [remaining quotas and reset times](#codex-and-antigravity-usage) for supported agents.
+Press `u` in the panel to see [quota usage and reset times](#codex-and-antigravity-usage) for supported agents.
 
 All agents utilize the built-in CLI (`agentoast hook <agent>`). See the [Integration](#integration) section for setup details. If you'd like to see support for other agents, please feel free to [open an issue](https://github.com/shuntaka9576/agentoast/issues).
 
@@ -247,7 +247,7 @@ The global shortcut to toggle the panel is `Cmd+Ctrl+N` (configurable in `config
 
 ### Codex and Antigravity usage
 
-The panel footer shows the lowest remaining percentage across each provider's model groups for each window (`5h` and `7d` when available). Press `u` or click the footer to see all groups, local reset times, and a refresh button for each provider. Press `u` or `Esc` to return.
+The footer shows the highest percentage used across each provider's model groups for each window (`5h` and `7d` when available). Press `u` or click the footer to see usage by group, a countdown to each reset, and the local reset time (24-hour clock). Use the refresh button to update a provider. Press `u` or `Esc` to return.
 
 Opening the panel or usage view checks for fresh data. Results are cached in memory for up to five minutes or until the next reset. Manual refresh and the CLI bypass the cache. There is no background polling for usage.
 
@@ -260,10 +260,10 @@ agentoast usage --json   # Array of provider reports, with UTC reset times
 
 Sign in through each CLI you want to use. Quota checks use that CLI's existing login.
 
-- **Codex** uses [Codex App Server](https://developers.openai.com/codex/app-server/) over standard input and output. It reads `account/rateLimits/read` and converts each returned usage percentage to the percentage left.
+- **Codex** uses [Codex App Server](https://developers.openai.com/codex/app-server/) over standard input and output. It calls `account/rateLimits/read` to retrieve quota usage and reset times.
 - **Antigravity** uses [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/) on v1.5.22 and later. On v1.5.18–1.5.21 it runs `agy -p '/usage' --output-format json`. Gemini API key logins do not provide these quotas.
 
-Only percentage-based limits are shown. A missing reset time is `null` in JSON. If one provider fails, the other provider's results remain available. The command exits with status 1 when no requested provider returns a quota.
+The panel and CLI show the percentage used. For compatibility, `--json` reports the percentage left in `remainingPercent`. A missing reset time is `null` in JSON. If one provider fails, the other provider's results remain available. The command exits with status 1 when no requested provider returns a quota.
 
 ### Notification
 

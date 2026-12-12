@@ -1,44 +1,125 @@
-import { RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RefreshCw, TimerReset } from "lucide-react";
 import { IconPreset } from "@/components/icons/source-icon";
 import type { Usage, UsageLimit, UsageProvider, UsageReports } from "@/lib/types";
 
-const resetTime = new Intl.DateTimeFormat(undefined, {
+// Use an unambiguous month and a 24-hour clock in the user's time zone.
+const resetTime = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   day: "numeric",
-  hour: "numeric",
+  hour: "2-digit",
   minute: "2-digit",
+  hourCycle: "h23",
 });
 
-function QuotaRow({ limit }: { limit: UsageLimit }) {
+const windowOrder = ["5h", "Weekly"];
+
+function windowLabel(window: string) {
+  return window === "Weekly" ? "7d" : window;
+}
+
+function usedPercent(limit: UsageLimit) {
+  return 100 - limit.remainingPercent;
+}
+
+function groupLimits(limits: UsageLimit[]) {
+  const groups = new Map<string, UsageLimit[]>();
+  for (const limit of limits) {
+    const rows = groups.get(limit.group) ?? [];
+    rows.push(limit);
+    groups.set(limit.group, rows);
+  }
+  const rank = (row: UsageLimit) => {
+    const index = windowOrder.indexOf(row.window);
+    return index === -1 ? windowOrder.length : index;
+  };
+  for (const rows of groups.values()) rows.sort((a, b) => rank(a) - rank(b));
+  return groups;
+}
+
+function countdown(ms: number) {
+  if (ms < 60_000) return "<1m";
+  const minutes = Math.floor(ms / 60_000);
+  const hours = Math.floor(minutes / 60);
+  if (hours >= 24) return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+  if (hours > 0) return `${hours}h ${minutes % 60}m`;
+  return `${minutes}m`;
+}
+
+function QuotaRow({
+  limit,
+  now,
+  onRefresh,
+}: {
+  limit: UsageLimit;
+  now: number;
+  onRefresh: () => void;
+}) {
+  const used = usedPercent(limit);
+  const reset = limit.resetsAt ? Date.parse(limit.resetsAt) : NaN;
+  const expired = reset <= now;
+  const localTime = Number.isFinite(reset) ? resetTime.format(reset) : null;
+  const remaining = reset > now ? countdown(reset - now) : null;
+
   return (
-    <div className="space-y-1">
-      <div className="flex items-baseline gap-2 text-[11px] tabular-nums text-[var(--text-secondary)]">
-        <span>{limit.window}</span>
-        <span className="font-semibold text-[var(--text-primary)]">
-          {limit.remainingPercent}% left
+    <div className="grid grid-cols-[1fr_108px] items-center gap-5 tabular-nums">
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+          <span>{windowLabel(limit.window)}</span>
+          <span className="font-semibold text-[var(--text-primary)]">
+            {expired ? "—" : `${used}% used`}
+          </span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--hover-bg-strong)]">
+          {!expired && (
+            <div
+              className="h-full rounded-full bg-[var(--badge-notif-text)]"
+              style={{ width: `${used}%` }}
+            />
+          )}
+        </div>
+      </div>
+      {expired ? (
+        <button
+          type="button"
+          onClick={onRefresh}
+          className="justify-self-end text-[11px] text-[var(--badge-notif-text)]"
+        >
+          Refresh quota
+        </button>
+      ) : localTime && limit.resetsAt ? (
+        <time
+          dateTime={limit.resetsAt}
+          title={`Resets in ${remaining} · ${localTime} (${resetTime.resolvedOptions().timeZone})`}
+          className="flex flex-col items-end"
+        >
+          <span className="flex items-center gap-1 text-[12px] font-semibold text-[var(--text-primary)]">
+            <TimerReset size={13} aria-hidden="true" />
+            <span className="sr-only">Resets in</span>
+            {remaining}
+          </span>
+          <span className="text-[10px] text-[var(--text-secondary)]">{localTime}</span>
+        </time>
+      ) : (
+        <span
+          className="justify-self-end text-[var(--text-tertiary)]"
+          title="No reset time available"
+        >
+          —
         </span>
-        {limit.resetsAt && (
-          <time className="ml-auto text-[var(--text-tertiary)]" dateTime={limit.resetsAt}>
-            Resets {resetTime.format(new Date(limit.resetsAt))}
-          </time>
-        )}
-      </div>
-      <div className="h-1 overflow-hidden rounded-full bg-[var(--hover-bg-strong)]">
-        <div
-          className="h-full rounded-full bg-[var(--badge-notif-text)]"
-          style={{ width: `${limit.remainingPercent}%` }}
-        />
-      </div>
+      )}
     </div>
   );
 }
 
 function ProviderUsage({
   provider,
+  now,
   report,
   onRefresh,
 }: {
   provider: UsageProvider;
+  now: number;
   report?: Usage;
   onRefresh: () => void;
 }) {
@@ -64,12 +145,19 @@ function ProviderUsage({
           {report?.error ?? "Checking usage…"}
         </p>
       ) : (
-        report.limits.map((limit, index) => (
-          <div key={`${limit.group}-${limit.window}-${index}`} className="space-y-1">
-            {limit.group !== report.limits[index - 1]?.group && limit.group !== provider && (
-              <h3 className="text-[11px] font-medium text-[var(--text-primary)]">{limit.group}</h3>
+        Array.from(groupLimits(report.limits), ([group, rows]) => (
+          <div key={group} className="space-y-2">
+            {group !== provider && (
+              <h3 className="text-[11px] font-medium text-[var(--text-primary)]">{group}</h3>
             )}
-            <QuotaRow limit={limit} />
+            {rows.map((limit, index) => (
+              <QuotaRow
+                key={`${limit.window}-${index}`}
+                limit={limit}
+                now={now}
+                onRefresh={onRefresh}
+              />
+            ))}
           </div>
         ))
       )}
@@ -84,10 +172,27 @@ export function UsageView({
   reports: UsageReports;
   onRefresh: (provider: UsageProvider) => void;
 }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    // Update the countdown locally without querying either CLI.
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
     <div className="h-full space-y-3 overflow-y-auto p-3">
-      <ProviderUsage provider="codex" report={reports.codex} onRefresh={() => onRefresh("codex")} />
-      <ProviderUsage provider="agy" report={reports.agy} onRefresh={() => onRefresh("agy")} />
+      <ProviderUsage
+        now={now}
+        provider="codex"
+        report={reports.codex}
+        onRefresh={() => onRefresh("codex")}
+      />
+      <ProviderUsage
+        now={now}
+        provider="agy"
+        report={reports.agy}
+        onRefresh={() => onRefresh("agy")}
+      />
     </div>
   );
 }
@@ -96,26 +201,26 @@ export function UsageView({
 function Summary({ provider, report }: { provider: UsageProvider; report?: Usage }) {
   const windows = new Map<string, number>();
   for (const row of report?.limits ?? []) {
-    windows.set(row.window, Math.min(windows.get(row.window) ?? 100, row.remainingPercent));
+    windows.set(row.window, Math.max(windows.get(row.window) ?? 0, usedPercent(row)));
   }
-  const ordered = ["5h", "Weekly", ...windows.keys()].filter(
+  const ordered = [...windowOrder, ...windows.keys()].filter(
     (key, i, keys) => windows.has(key) && keys.indexOf(key) === i,
   );
   const name = provider === "codex" ? "Codex" : "Antigravity";
   return (
     <span
       className="flex items-center gap-1"
-      title={report?.error ?? `${name} · Lowest remaining quota per window`}
+      title={report?.error ?? `${name} · Highest usage per window`}
     >
       <IconPreset icon={provider === "codex" ? "codex" : "antigravity"} size={13} />
-      <span className="sr-only">{name} remaining quota</span>
+      <span className="sr-only">{name} quota used</span>
       {!report
         ? "…"
         : report.error
           ? "—"
           : ordered.slice(0, 2).map((key) => (
               <span key={key}>
-                <span className="text-[var(--text-tertiary)]">{key === "Weekly" ? "7d" : key}</span>{" "}
+                <span className="text-[var(--text-tertiary)]">{windowLabel(key)}</span>{" "}
                 {windows.get(key)}%
               </span>
             ))}
@@ -145,7 +250,7 @@ export function UsageFooter({
         className="flex flex-1 items-center gap-2 py-1.5 whitespace-nowrap tabular-nums hover:text-[var(--text-primary)]"
       >
         {active ? (
-          "Remaining quota by model group"
+          "Quota used by model group"
         ) : (
           <>
             <Summary provider="codex" report={reports.codex} />

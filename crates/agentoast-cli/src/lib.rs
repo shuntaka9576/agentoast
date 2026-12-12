@@ -124,7 +124,7 @@ enum Commands {
         pane: String,
     },
 
-    /// Show remaining Codex and Antigravity quotas and reset times
+    /// Show Codex and Antigravity quota usage and reset times
     Usage {
         /// Query only one CLI
         #[arg(value_enum)]
