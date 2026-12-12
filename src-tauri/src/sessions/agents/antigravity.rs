@@ -18,7 +18,8 @@ struct AntigravityPaneContentInfo {
     has_dialog: bool,            // Permission approval or ask_question dialog
     has_spinner: bool, // Braille spinner line ("⡿  Generating...", "⣻  Running command... 1s")
     has_esc_cancel_footer: bool, // Bottom-left "esc to cancel" (also shown during dialogs!)
-    has_shortcuts_footer: bool, // Bottom-left "? for shortcuts" (idle prompt)
+    has_running_task: bool, // Background command below the input box
+    has_shortcuts_footer: bool, // Bottom-left "? for shortcuts" (prompt available)
     at_prompt: bool,   // Prompt box ">" detected
     agent_modes: Vec<String>, // "auto", "plan", "accept-edits"
 }
@@ -31,11 +32,12 @@ pub(super) fn detect_antigravity_status(
     let info = check_antigravity_pane_content(pane_id, content);
 
     log::debug!(
-        "detect_antigravity_status({}): dialog={} spinner={} esc_cancel={} shortcuts={} prompt={} modes={:?}",
+        "detect_antigravity_status({}): dialog={} spinner={} esc_cancel={} running_task={} shortcuts={} prompt={} modes={:?}",
         pane_id,
         info.has_dialog,
         info.has_spinner,
         info.has_esc_cancel_footer,
+        info.has_running_task,
         info.has_shortcuts_footer,
         info.at_prompt,
         info.agent_modes
@@ -45,12 +47,12 @@ pub(super) fn detect_antigravity_status(
     // 1. Waiting dialog (permission / ask_question) — MUST come before `esc to cancel`
     //    because Antigravity keeps "esc to cancel" in the bottom-left footer while
     //    a permission or question dialog is open.
-    // 2. Running (Braille spinner or non-dialog `esc to cancel` footer).
+    // 2. Running (Braille spinner, `esc to cancel` footer, or background task).
     // 3. Idle / notification-based Waiting at the prompt (`? for shortcuts` or `>`).
     // 4. Fallback to Idle when no signal is present (startup splash, redraw).
     let (status, waiting_reason) = if info.has_dialog {
         (AgentStatus::Waiting, Some("respond".to_string()))
-    } else if info.has_spinner || info.has_esc_cancel_footer {
+    } else if info.has_spinner || info.has_esc_cancel_footer || info.has_running_task {
         (AgentStatus::Running, None)
     } else if info.has_shortcuts_footer || info.at_prompt {
         let has_recent_notif = db_conn.as_ref().is_some_and(|conn| {
@@ -85,6 +87,7 @@ fn check_antigravity_pane_content(
         has_dialog: false,
         has_spinner: false,
         has_esc_cancel_footer: false,
+        has_running_task: false,
         has_shortcuts_footer: false,
         at_prompt: false,
         agent_modes: Vec::new(),
@@ -143,7 +146,15 @@ fn check_antigravity_pane_content(
         }
     }
 
-    // Only scan for dialogs and active spinners when the idle footer
+    // Background tasks leave "? for shortcuts" visible. Only inspect task rows
+    // below the prompt so a previous command in the conversation cannot match.
+    let has_running_task = footer_area
+        .iter()
+        .map(|line| line.trim())
+        .take_while(|line| !line.starts_with('>'))
+        .any(|line| line.starts_with("● [") && line.contains("] ") && line.ends_with(" running"));
+
+    // Only scan for dialogs and active spinners when the shortcuts footer
     // ("? for shortcuts") is absent; otherwise stale scrollback text above the
     // prompt box could false-positive.
     let mut has_dialog = false;
@@ -186,6 +197,7 @@ fn check_antigravity_pane_content(
         has_dialog,
         has_spinner,
         has_esc_cancel_footer,
+        has_running_task,
         has_shortcuts_footer,
         at_prompt,
         agent_modes,
@@ -350,6 +362,51 @@ esc to cancel                       accept-edits · Gemini 4 Neon · high";
         let r = detect_antigravity_status(&None, "%54", Some(content));
         assert_eq!(r.status, AgentStatus::Running);
         assert_eq!(r.waiting_reason, None);
+    }
+
+    #[test]
+    fn running_background_task_with_shortcuts_footer() {
+        let content = "\
+○ Running (gh run watch 49030877968 --exit-...) (ctrl+o to expand)
+
+─────────────────────────────────────────────────────────────────────
+>
+─────────────────────────────────────────────────────────────────────
+  ● [06:52:26] gh run watch 49030877968 --exit-status --in... running
+─────────────────────────────────────────────────────────────────────
+? for shortcuts      auto · Gemini 4 Neon · high · 1 task(s) · /tasks";
+
+        let r = detect_antigravity_status(&None, "%29", Some(content));
+        assert_eq!(r.status, AgentStatus::Running);
+        assert_eq!(r.waiting_reason, None);
+        assert_eq!(r.agent_modes, vec!["auto"]);
+    }
+
+    #[test]
+    fn completed_background_task_is_idle_despite_task_count() {
+        let content = "\
+─────────────────────────────────────────────────────────────────────
+>
+─────────────────────────────────────────────────────────────────────
+  ● [06:52:26] gh run watch 49030877968 completed
+─────────────────────────────────────────────────────────────────────
+? for shortcuts      auto · Gemini 4 Neon · high · 1 task(s) · /tasks";
+
+        let r = detect_antigravity_status(&None, "%29", Some(content));
+        assert_eq!(r.status, AgentStatus::Idle);
+    }
+
+    #[test]
+    fn stale_running_task_above_prompt_is_idle() {
+        let content = "\
+  ● [06:52:26] gh run watch 49030877968 running
+─────────────────────────────────────────────────────────────────────
+>
+─────────────────────────────────────────────────────────────────────
+? for shortcuts                             auto · Gemini 4 Neon · high";
+
+        let r = detect_antigravity_status(&None, "%29", Some(content));
+        assert_eq!(r.status, AgentStatus::Idle);
     }
 
     #[test]
