@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, TimerReset, TriangleAlert } from "lucide-react";
+import { TimerReset, TriangleAlert } from "lucide-react";
 import { IconPreset } from "@/components/icons/source-icon";
 import { quotaPace } from "@/lib/quota-pace";
 import type { Usage, UsageLimit, UsageProvider, UsageReports, UsageSample } from "@/lib/types";
@@ -51,12 +51,10 @@ function QuotaRow({
   limit,
   sampledAt,
   now,
-  onRefresh,
 }: {
   limit: UsageLimit;
   sampledAt: number;
   now: number;
-  onRefresh: () => void;
 }) {
   const used = usedPercent(limit);
   const reset = limit.resetsAt ? Date.parse(limit.resetsAt) : NaN;
@@ -88,17 +86,12 @@ function QuotaRow({
         >
           <div className="flex items-center justify-between leading-4">
             <span className="text-[12px] font-semibold">{used}% used</span>
-            {untilLimit !== null &&
-              (untilLimit > 0 ? (
-                <span className="flex items-center gap-1 text-[10px] font-medium">
-                  <TriangleAlert size={11} aria-hidden="true" />
-                  Limit in {untilLimit < 60_000 ? "<1m" : `~${countdown(untilLimit)}`}
-                </span>
-              ) : (
-                <button type="button" className="text-[10px]" onClick={onRefresh}>
-                  Refresh quota
-                </button>
-              ))}
+            {untilLimit !== null && untilLimit > 0 && (
+              <span className="flex items-center gap-1 text-[10px] font-medium">
+                <TriangleAlert size={11} aria-hidden="true" />
+                Limit in {untilLimit < 60_000 ? "<1m" : `~${countdown(untilLimit)}`}
+              </span>
+            )}
           </div>
           <div className="relative">
             <div className="quota-meter" aria-hidden="true">
@@ -115,15 +108,7 @@ function QuotaRow({
           </div>
         </div>
       )}
-      {expired ? (
-        <button
-          type="button"
-          onClick={onRefresh}
-          className="justify-self-end text-[11px] text-[var(--quota-used)]"
-        >
-          Refresh quota
-        </button>
-      ) : localTime && limit.resetsAt ? (
+      {!expired && localTime && limit.resetsAt ? (
         <time
           dateTime={limit.resetsAt}
           title={`Resets in ${remaining} · ${localTime} (${resetTime.resolvedOptions().timeZone})`}
@@ -139,7 +124,7 @@ function QuotaRow({
       ) : (
         <span
           className="justify-self-end text-[var(--text-tertiary)]"
-          title="No reset time available"
+          title={expired ? "Reset time passed" : "No reset time available"}
         >
           —
         </span>
@@ -152,12 +137,10 @@ function ProviderUsage({
   provider,
   now,
   report,
-  onRefresh,
 }: {
   provider: UsageProvider;
   now: number;
   report?: UsageSample;
-  onRefresh: () => void;
 }) {
   const title = provider === "codex" ? "Codex" : "Antigravity";
 
@@ -166,15 +149,6 @@ function ProviderUsage({
       <div className="flex items-center gap-2 text-[var(--text-primary)]">
         <IconPreset icon={provider === "codex" ? "codex" : "antigravity"} />
         <h2 className="text-xs font-semibold">{title}</h2>
-        <button
-          type="button"
-          title={`Refresh ${title} usage`}
-          disabled={!report}
-          onClick={onRefresh}
-          className="ml-auto rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--hover-bg-strong)] disabled:opacity-50"
-        >
-          <RefreshCw size={13} className={report ? "" : "animate-spin"} />
-        </button>
       </div>
       {!report || report.error ? (
         <p role="status" className="text-[11px] text-[var(--text-secondary)]">
@@ -192,7 +166,6 @@ function ProviderUsage({
                 limit={limit}
                 sampledAt={report.sampledAt}
                 now={now}
-                onRefresh={onRefresh}
               />
             ))}
           </div>
@@ -202,13 +175,7 @@ function ProviderUsage({
   );
 }
 
-export function UsageView({
-  reports,
-  onRefresh,
-}: {
-  reports: UsageReports;
-  onRefresh: (provider: UsageProvider) => void;
-}) {
+export function UsageView({ reports }: { reports: UsageReports }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     // Update the countdown locally without querying either CLI.
@@ -218,18 +185,8 @@ export function UsageView({
 
   return (
     <div className="h-full space-y-3 overflow-y-auto p-3">
-      <ProviderUsage
-        now={now}
-        provider="codex"
-        report={reports.codex}
-        onRefresh={() => onRefresh("codex")}
-      />
-      <ProviderUsage
-        now={now}
-        provider="agy"
-        report={reports.agy}
-        onRefresh={() => onRefresh("agy")}
-      />
+      <ProviderUsage now={now} provider="codex" report={reports.codex} />
+      <ProviderUsage now={now} provider="agy" report={reports.agy} />
     </div>
   );
 }

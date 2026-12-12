@@ -110,6 +110,7 @@ pub fn init(app_handle: &tauri::AppHandle) -> tauri::Result<()> {
     event_handler.window_did_resign_key(move |_notification| {
         if let Ok(panel) = handle.get_webview_panel("main") {
             panel.hide();
+            let _ = handle.emit("panel:hidden", ());
         }
     });
     // Defensive: any future programmatic close request goes through this

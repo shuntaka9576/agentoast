@@ -37,8 +37,8 @@ export function App() {
 
   const [appVersion, setAppVersion] = useState("");
   const { allowedApps, iconMap: appIconMap } = useAppsAllowedApps();
-  const { reports, checkUsage, refresh } = useUsage();
   const [activeView, setActiveView] = useState<PanelView>("main");
+  const { reports, checkUsage } = useUsage(activeView === "usage");
   const [appsSelectedIndex, setAppsSelectedIndex] = useState(0);
 
   useEffect(() => {
@@ -523,8 +523,11 @@ export function App() {
       setSearchCursor(0);
       savedKeyBeforeSearchRef.current = null;
     });
+    // The native panel stays mounted when hidden. Stop usage timers on dismissal.
+    const onHidden = listen("panel:hidden", () => setActiveView("main"));
     return () => {
       unlisten.then((f) => f()).catch(() => {});
+      onHidden.then((f) => f()).catch(() => {});
     };
   }, [checkUsage]);
 
@@ -756,7 +759,6 @@ export function App() {
   }, []);
 
   const toggleUsageView = () => {
-    if (activeView !== "usage") checkUsage();
     setActiveView((view) => (view === "usage" ? "main" : "usage"));
   };
 
@@ -1158,7 +1160,7 @@ export function App() {
 
         <div className="relative flex-1 min-h-0">
           {activeView === "usage" ? (
-            <UsageView reports={reports} onRefresh={(provider) => void refresh(provider, true)} />
+            <UsageView reports={reports} />
           ) : activeView === "apps" ? (
             <div className="h-full overflow-y-auto">
               <AppsView

@@ -251,7 +251,7 @@ The footer shows the highest percentage used across each provider's model groups
 
 Filled segments show usage. When the reset time is known, a vertical line marks how much of the window had elapsed at the last check. If usage is ahead of that mark, the meter turns amber and estimates when you'll reach the limit at the same average pace. Red means 100% used. The estimate uses a single reading and assumes a fixed 5-hour or 7-day window.
 
-Opening the panel or usage view checks for fresh data. Results are cached in memory for up to five minutes or until the next reset. Manual refresh and the CLI bypass the cache. There is no background polling for usage.
+The footer caches readings in memory for up to five minutes or until the next reset. Opening the usage view requests fresh readings. While the view is open, it refreshes each provider every minute and checks sooner when a reset or estimated limit is due. Automatic refresh stops when you leave the view or hide the panel.
 
 ```bash
 agentoast usage          # Both providers

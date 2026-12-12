@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { quotaPace } from "../src/lib/quota-pace";
+import { nextUsageRefresh, quotaPace } from "../src/lib/quota-pace";
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -27,4 +27,36 @@ test("skip unknown windows and resets outside the active window", () => {
   for (const timeLeft of [NaN, -hour, 0, 5 * hour, 6 * hour]) {
     expect(quotaPace("5h", 60, now + timeLeft, now)).toBeNull();
   }
+});
+
+test("a later reading at the same usage reflects the lower average rate", () => {
+  const reset = now + 3 * hour;
+  expect(quotaPace("5h", 60, reset, now + hour)).toEqual({ percent: 60, limitAt: null });
+});
+
+function nextCheck(timeLeft: number, remainingPercent = 40) {
+  return nextUsageRefresh({
+    sampledAt: now,
+    provider: "codex",
+    error: null,
+    limits: [
+      {
+        group: "codex",
+        window: "5h",
+        remainingPercent,
+        resetsAt: new Date(now + timeLeft).toISOString(),
+      },
+    ],
+  });
+}
+
+test("refresh every minute or sooner at a reset, ignoring expired resets", () => {
+  expect(nextCheck(3 * hour)).toBe(now + 60_000);
+  expect(nextCheck(10_000)).toBe(now + 10_000);
+  expect(nextCheck(-1)).toBe(now + 60_000);
+});
+
+test("check early at the estimated limit without polling in a tight loop", () => {
+  expect(nextCheck(5 * hour - 30_000, 50)).toBe(now + 30_000);
+  expect(nextCheck(5 * hour - 30_000, 1)).toBe(now + 15_000);
 });
