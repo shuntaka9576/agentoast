@@ -1,3 +1,4 @@
+use crate::models::AgentStatus;
 use serde::{Deserialize, Serialize};
 use std::io;
 use std::path::PathBuf;
@@ -159,6 +160,8 @@ pub struct NotificationConfig {
     pub muted: bool,
     #[serde(default = "default_filter_notified_only")]
     pub filter_notified_only: bool,
+    #[serde(default = "default_filter_statuses")]
+    pub filter_statuses: Vec<AgentStatus>,
     #[serde(default = "default_show_non_agent_panes")]
     pub show_non_agent_panes: bool,
     #[serde(default)]
@@ -170,6 +173,7 @@ impl Default for NotificationConfig {
         Self {
             muted: false,
             filter_notified_only: default_filter_notified_only(),
+            filter_statuses: default_filter_statuses(),
             show_non_agent_panes: default_show_non_agent_panes(),
             agents: AgentsConfig::default(),
         }
@@ -178,6 +182,10 @@ impl Default for NotificationConfig {
 
 fn default_filter_notified_only() -> bool {
     false
+}
+
+fn default_filter_statuses() -> Vec<AgentStatus> {
+    vec![AgentStatus::Waiting, AgentStatus::Running]
 }
 
 fn default_show_non_agent_panes() -> bool {
@@ -424,6 +432,19 @@ pub fn save_notification_filter_notified_only(value: bool) -> io::Result<()> {
     std::fs::write(&path, doc.to_string())
 }
 
+/// Update [notification] filter_statuses in config.toml, preserving existing comments and formatting.
+pub fn save_notification_filter_statuses(values: &[AgentStatus]) -> io::Result<()> {
+    let path = config_path();
+    let content = std::fs::read_to_string(&path).unwrap_or_default();
+    let mut doc: DocumentMut = content.parse().unwrap_or_default();
+    let mut arr = toml_edit::Array::new();
+    for v in values {
+        arr.push(v.as_str());
+    }
+    doc["notification"]["filter_statuses"] = toml_edit::value(arr);
+    std::fs::write(&path, doc.to_string())
+}
+
 /// Update [notification] show_non_agent_panes in config.toml, preserving existing comments and formatting.
 pub fn save_notification_show_non_agent_panes(value: bool) -> io::Result<()> {
     let path = config_path();
@@ -550,8 +571,12 @@ fn default_config_template() -> &'static str {
 # Mute all notifications (default: false)
 # muted = false
 
-# Show only groups with notifications (default: false)
+# Show only panes matching the active filter (default: false)
 # filter_notified_only = false
+
+# Agent statuses included when filter is active (notifications are always included)
+# Valid values: "waiting", "running", "idle"
+# filter_statuses = ["waiting", "running"]
 
 # Show tmux panes without an AI coding agent (default: false)
 # show_non_agent_panes = false
@@ -861,6 +886,51 @@ allowed_apps = [
         assert_eq!(
             config.apps.allowed_apps[1].bundle_id,
             "com.tinyspeck.slackmacgap"
+        );
+    }
+
+    #[test]
+    fn default_filter_statuses_is_waiting_and_running() {
+        let config = NotificationConfig::default();
+        assert_eq!(
+            config.filter_statuses,
+            vec![AgentStatus::Waiting, AgentStatus::Running]
+        );
+    }
+
+    #[test]
+    fn parse_filter_statuses() {
+        let toml_str = r#"
+[notification]
+filter_statuses = ["waiting", "idle"]
+"#;
+        let config: AppConfig = toml::from_str(toml_str).unwrap();
+        assert_eq!(
+            config.notification.filter_statuses,
+            vec![AgentStatus::Waiting, AgentStatus::Idle]
+        );
+    }
+
+    #[test]
+    fn parse_empty_filter_statuses() {
+        let toml_str = r#"
+[notification]
+filter_statuses = []
+"#;
+        let config: AppConfig = toml::from_str(toml_str).unwrap();
+        assert!(config.notification.filter_statuses.is_empty());
+    }
+
+    #[test]
+    fn missing_filter_statuses_falls_back_to_default() {
+        let toml_str = r#"
+[notification]
+muted = true
+"#;
+        let config: AppConfig = toml::from_str(toml_str).unwrap();
+        assert_eq!(
+            config.notification.filter_statuses,
+            vec![AgentStatus::Waiting, AgentStatus::Running]
         );
     }
 

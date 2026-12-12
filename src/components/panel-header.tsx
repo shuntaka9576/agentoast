@@ -1,9 +1,11 @@
 import { Bell, BellOff, Filter, Trash2 } from "lucide-react";
 import { AppsTabIcon, TmuxIcon } from "@/components/icons/source-icon";
+import type { AgentStatus } from "@/lib/types";
 
 interface PanelHeaderProps {
   globalMuted: boolean;
   filterNotifiedOnly: boolean;
+  filterStatuses?: AgentStatus[];
   showNonAgentPanes: boolean;
   appsViewActive: boolean;
   onToggleFilter: () => void;
@@ -17,6 +19,7 @@ interface PanelHeaderProps {
 export function PanelHeader({
   globalMuted,
   filterNotifiedOnly,
+  filterStatuses = ["waiting", "running"],
   showNonAgentPanes,
   appsViewActive,
   onToggleFilter,
@@ -26,6 +29,7 @@ export function PanelHeader({
   appVersion,
   onToggleAppsView,
 }: PanelHeaderProps) {
+  const filterTargets = ["notified", ...filterStatuses].join(", ");
   return (
     <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-primary)]">
       <div className="flex items-center gap-1">
@@ -37,7 +41,7 @@ export function PanelHeader({
               ? "text-[var(--text-primary)]"
               : "text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"
           }`}
-          title={filterNotifiedOnly ? "Show all" : "Show notified only"}
+          title={filterNotifiedOnly ? "Show all (F)" : `Filter: ${filterTargets} (F)`}
         >
           <Filter size={14} fill={filterNotifiedOnly ? "currentColor" : "none"} />
         </button>
