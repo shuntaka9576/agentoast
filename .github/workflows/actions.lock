@@ -6,7 +6,7 @@ workflows:
     '.github/workflows/ci.yaml':
         - 'actions/checkout@v7.0.1'
         - 'oven-sh/setup-bun@v2.2.0'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.1'
     '.github/workflows/tagpr.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
@@ -48,9 +48,9 @@ dependencies:
         commit: 'sha1-047aec4b6c0ce166f52958b5a97f5a3d927fd65b'
         owner_id: 177122
         repo_id: 524603982
-    'taiki-e/install-action@v2.90.19':
-        ref: 'v2.90.19'
-        commit: 'sha1-b1bff72f9b577aab3eca17ec2d85fb5926c2c457'
+    'taiki-e/install-action@v2.91.1':
+        ref: 'v2.91.1'
+        commit: 'sha1-062d82859d20a0f57c83c675991076a8024f2d02'
         owner_id: 43724913
         repo_id: 442947557
     'tauri-apps/tauri-action@v1.0.0':
