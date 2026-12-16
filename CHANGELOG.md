@@ -1,5 +1,7 @@
 # Changelog
 
+## [v0.56.1](https://github.com/shuntaka9576/agentoast/compare/v0.56.0...v0.56.1) - 2026-12-16
+
 ## [v0.56.0](https://github.com/shuntaka9576/agentoast/compare/v0.55.0...v0.56.0) - 2026-12-12
 
 - feat: show quota usage and reset countdowns by @shuntaka9576 in https://github.com/shuntaka9576/agentoast/pull/411
