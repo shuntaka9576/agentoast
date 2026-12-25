@@ -17,25 +17,25 @@
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "^11.0.5",
-    "@storybook/addon-docs": "^11.0.5",
-    "@storybook/react-vite": "^11.0.5",
+    "@storybook/addon-a11y": "^11.1.0",
+    "@storybook/addon-docs": "^11.1.0",
+    "@storybook/react-vite": "^11.1.0",
     "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "cspell": "^10.7.0",
     "lefthook": "^2.3.3",
-    "storybook": "^11.0.5",
-    "typescript": "~7.0.2",
-    "vite-plus": "^1.10.0"
+    "storybook": "^11.1.0",
+    "typescript": "~7.1.2",
+    "vite-plus": "^1.12.0"
   }
 }
