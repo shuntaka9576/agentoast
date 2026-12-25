@@ -6,26 +6,26 @@ workflows:
     '.github/workflows/ci.yaml':
         - 'actions/checkout@v7.0.1'
         - 'oven-sh/setup-bun@v2.2.0'
-        - 'taiki-e/install-action@v2.91.1'
+        - 'taiki-e/install-action@v2.91.8'
     '.github/workflows/tagpr.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/create-github-app-token@v3.4.0'
+        - 'actions/create-github-app-token@v3.5.0'
         - 'oven-sh/setup-bun@v2.2.0'
-        - 'songmu/tagpr@v1.22.0'
-        - 'tauri-apps/tauri-action@v1.0.0'
+        - 'songmu/tagpr@v1.22.1'
+        - 'tauri-apps/tauri-action@v1.0.1'
     '.github/workflows/zizmor.yaml':
         - 'actions/checkout@v7.0.1'
         - 'astral-sh/setup-uv@v10.4.2'
-        - 'github/codeql-action@v4.39.6'
+        - 'github/codeql-action@v4.39.7'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/create-github-app-token@v3.4.0':
-        ref: 'v3.4.0'
-        commit: 'sha1-f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
+    'actions/create-github-app-token@v3.5.0':
+        ref: 'v3.5.0'
+        commit: 'sha1-acaece7d8da19e4b5d04e168913c70a76932682e'
         owner_id: 44036562
         repo_id: 642580244
     'astral-sh/setup-uv@v10.4.2':
@@ -33,9 +33,9 @@ dependencies:
         commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'
         owner_id: 115962839
         repo_id: 846733598
-    'github/codeql-action@v4.39.6':
-        ref: 'v4.39.6'
-        commit: 'sha1-819595899d1cfe1cc8699600736abce75d59edb3'
+    'github/codeql-action@v4.39.7':
+        ref: 'v4.39.7'
+        commit: 'sha1-536ab0cf61cdc964bbc218ac93b5274e7c297b2c'
         owner_id: 9919
         repo_id: 259445878
     'oven-sh/setup-bun@v2.2.0':
@@ -43,18 +43,18 @@ dependencies:
         commit: 'sha1-0c5077e51419868618aeaa5fe8019c62421857d6'
         owner_id: 108928776
         repo_id: 512644635
-    'songmu/tagpr@v1.22.0':
-        ref: 'v1.22.0'
-        commit: 'sha1-047aec4b6c0ce166f52958b5a97f5a3d927fd65b'
+    'songmu/tagpr@v1.22.1':
+        ref: 'v1.22.1'
+        commit: 'sha1-73186501bab29a71f1a712b7b2268ee84ba29ed4'
         owner_id: 177122
         repo_id: 524603982
-    'taiki-e/install-action@v2.91.1':
-        ref: 'v2.91.1'
-        commit: 'sha1-062d82859d20a0f57c83c675991076a8024f2d02'
+    'taiki-e/install-action@v2.91.8':
+        ref: 'v2.91.8'
+        commit: 'sha1-f3a5dec8ce3745cc672898b7480dc5425573cb87'
         owner_id: 43724913
         repo_id: 442947557
-    'tauri-apps/tauri-action@v1.0.0':
-        ref: 'v1.0.0'
-        commit: 'sha1-1deb371b0cd8bd54025b384f1cd735e725c4060f'
+    'tauri-apps/tauri-action@v1.0.1':
+        ref: 'v1.0.1'
+        commit: 'sha1-2bdb93444bec41549fade7826d20ae1631b599eb'
         owner_id: 54536011
         repo_id: 277927923
