@@ -23,7 +23,7 @@ runs:
       shell: bash
       run: bun install --frozen-lockfile --ignore-scripts
     - name: "Build and release with tauri-action"
-      uses: tauri-apps/tauri-action@v1.0.0 # zizmor: ignore[unpinned-uses]
+      uses: tauri-apps/tauri-action@v1.0.1 # zizmor: ignore[unpinned-uses]
       env:
         GITHUB_TOKEN: ${{ github.token }}
       with:
